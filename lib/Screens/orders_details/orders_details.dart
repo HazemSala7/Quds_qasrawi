@@ -1,0 +1,795 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:blue_thermal_printer/blue_thermal_printer.dart';
+import 'package:flutter_blue/flutter_blue.dart' as flutterBlue;
+import 'package:flutter/material.dart';
+import 'package:quds_yaghmour/LocalDB/Models/invoice-model.dart';
+import 'package:quds_yaghmour/Server/domains/domains.dart';
+import 'package:quds_yaghmour/Server/functions/functions.dart';
+import 'package:quds_yaghmour/Server/server.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:quds_yaghmour/components/button-widget/button-widget.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+import '../../Services/AppBar/appbar_back.dart';
+import '../../Services/Drawer/drawer.dart';
+
+class OrdersDetails extends StatefulWidget {
+  final id, f_code, fatoraNumber;
+  final String customer_id, customer_name, printed;
+  final double order_total;
+
+  OrdersDetails({
+    Key? key,
+    this.id,
+    required this.printed,
+    required this.f_code,
+    required this.fatoraNumber,
+    required this.customer_id,
+    required this.customer_name,
+    required this.order_total,
+  }) : super(key: key);
+
+  @override
+  State<OrdersDetails> createState() => _OrdersDetailsState();
+}
+
+class _OrdersDetailsState extends State<OrdersDetails> {
+  @override
+  final GlobalKey<ScaffoldState> _scaffoldState = GlobalKey();
+  String type = "";
+  List<InvoiceItem> fatoraItems = [];
+  setControllers() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? _type = prefs.getString('type') ?? "quds";
+    type = _type;
+    setState(() {});
+  }
+
+  @override
+  void initState() {
+    setControllers();
+    super.initState();
+  }
+
+  Widget build(BuildContext context) {
+    return Container(
+      color: Main_Color,
+      child: SafeArea(
+          child: Scaffold(
+        key: _scaffoldState,
+        drawer: DrawerMain(),
+        appBar: PreferredSize(
+            child: AppBarBack(
+              title: type.toString() == "quds"
+                  ? "تفاصيل الطلبية"
+                  : "تفاصيل الفاتورة",
+            ),
+            preferredSize: Size.fromHeight(50)),
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              SizedBox(height: 30),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 15),
+                    child: ButtonWidget(
+                        name: "طباعة zebra",
+                        height: 40,
+                        width: 100,
+                        BorderColor: Main_Color,
+                        FontSize: 16,
+                        OnClickFunction: () async {
+                          SharedPreferences prefs =
+                              await SharedPreferences.getInstance();
+                          String? macAddressPrinter =
+                              prefs.getString('mac_address_printer');
+                          String? invoiceHeader =
+                              prefs.getString('invoice_header');
+                          String? shopNo = prefs.getString('shop_no');
+                          String? type = prefs.getString('type');
+                          int? salesman_id = prefs.getInt('salesman_id');
+                          var now = DateTime.now();
+                          var formatterDate = DateFormat('yy-MM-dd');
+                          var formatterTime = DateFormat('kk:mm:ss');
+                          String actualDate = formatterDate.format(now);
+                          String actualTime = formatterTime.format(now);
+                          _printInvoice(
+                              userType: type.toString(),
+                              macAddress: macAddressPrinter.toString(),
+                              items: fatoraItems,
+                              customerName: widget.customer_name.toString(),
+                              date: actualDate.toString(),
+                              time: actualTime.toString(),
+                              invoiceHeader: invoiceHeader.toString(),
+                              discount: "0",
+                              finalTotal: widget.order_total.toString(),
+                              invoiceNumber: widget.fatoraNumber.toString(),
+                              salesManNumber: salesman_id.toString(),
+                              licensedOperator: shopNo.toString());
+                          if (type != "quds") {
+                            updatePrintedValue(widget.id.toString(), "1");
+                            Navigator.pop(context);
+                            Navigator.pop(context);
+                            Navigator.pop(context);
+                          }
+                        },
+                        BorderRaduis: 10,
+                        ButtonColor: Main_Color,
+                        NameColor: Colors.white),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 15.0, vertical: 10.0),
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.grey.withOpacity(0.2),
+                        spreadRadius: 7,
+                        blurRadius: 5,
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.all(10.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'رقم الزبون :  ${widget.customer_id}',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      SizedBox(height: 5),
+                      Text(
+                        'أسم الزبون : ${widget.customer_name}',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      SizedBox(height: 5),
+                      Text(
+                        'مجموع الفاتورة :  ${widget.order_total.toStringAsFixed(2)}₪',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // The rest of your UI
+              Padding(
+                padding: const EdgeInsets.only(top: 15, left: 10, right: 10),
+                child: Container(
+                  width: double.infinity,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.grey.withOpacity(0.2),
+                        spreadRadius: 7,
+                        blurRadius: 5,
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                          flex: 1,
+                          child: Center(
+                              child: Text(
+                            "رقم الصنف",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ))),
+                      Expanded(
+                          flex: 1,
+                          child: Center(
+                              child: Text(
+                            "أسم الصنف",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ))),
+                      Expanded(
+                          flex: 1,
+                          child: Center(
+                              child: Text(
+                            "لون الصنف",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ))),
+                      Expanded(
+                          flex: 1,
+                          child: Center(
+                              child: Text(
+                            "الكمية",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ))),
+                      Expanded(
+                          flex: 1,
+                          child: Center(
+                              child: Text(
+                            "السعر",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ))),
+                      Expanded(
+                          flex: 1,
+                          child: Center(
+                              child: Text(
+                            "المجموع الكلي",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ))),
+                    ],
+                  ),
+                ),
+              ),
+              // The FutureBuilder and ListView remains unchanged
+              FutureBuilder(
+                future: widget.f_code == "1" ? getOrders() : getKashf(),
+                builder: (BuildContext context, AsyncSnapshot snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Container(
+                      width: double.infinity,
+                      height: MediaQuery.of(context).size.height * 0.4,
+                      child: SpinKitPulse(
+                        color: Main_Color,
+                        size: 60,
+                      ),
+                    );
+                  } else {
+                    if (snapshot.data != null) {
+                      var orderDetails = snapshot.data["orders_details"];
+                      return ListView.builder(
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        scrollDirection: Axis.vertical,
+                        itemCount: orderDetails.length,
+                        itemBuilder: (BuildContext context, int index) {
+                          var discount = orderDetails[index]['discount'] != null
+                              ? double.parse(
+                                  orderDetails[index]['discount'].toString())
+                              : 0.0; // default value if discount is null
+
+                          var init_total = (double.tryParse(orderDetails[index]
+                                              ['p_quantity']
+                                          ?.toString() ??
+                                      '0') ??
+                                  0) *
+                              (double.tryParse(orderDetails[index]['p_price']
+                                          ?.toString() ??
+                                      '0') ??
+                                  0) *
+                              (1 - ((discount ?? 0) / 100));
+
+                          if (orderDetails[index]['product'] == null) {
+                            return order_card(
+                              product_name:
+                                  orderDetails[index]['product_name'] ?? "-",
+                              color_name:
+                                  orderDetails[index]['color_name'] ?? "-",
+                              product_id:
+                                  orderDetails[index]['product_id'] ?? "-",
+                              qty: orderDetails[index]['p_quantity'] ?? "-",
+                              price: orderDetails[index]['p_price'] ?? "-",
+                              total: init_total.toString(),
+                            );
+                          } else {
+                            return order_card(
+                              product_name: orderDetails[index]['product']
+                                      ["p_name"] ??
+                                  "-",
+                              product_id:
+                                  orderDetails[index]['product_id'] ?? "-",
+                              qty: orderDetails[index]['p_quantity'] ?? "-",
+                              price: orderDetails[index]['p_price'] ?? "-",
+                              color_name:
+                                  orderDetails[index]['color_name'] ?? "-",
+                              total: init_total.toString(),
+                            );
+                          }
+                        },
+                      );
+                    } else {
+                      return Center(
+                          child: SizedBox(
+                              height: 40,
+                              width: 40,
+                              child: CircularProgressIndicator()));
+                    }
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      )),
+    );
+  }
+
+  // Common Variables
+  bool isProcessing = false;
+  String platform = Platform.isIOS ? "iOS" : "Android";
+
+  // iOS Variables
+  flutterBlue.FlutterBlue flutterBlueInstance =
+      flutterBlue.FlutterBlue.instance;
+  flutterBlue.BluetoothDevice? connectedIOSDevice;
+
+  // Android Variables
+  BlueThermalPrinter bluetooth = BlueThermalPrinter.instance;
+  TextEditingController macController = TextEditingController();
+
+  Future<void> _connectToAndroidDevice(String macAddress) async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? macAddressPrinter = prefs.getString('mac_address_printer');
+
+    if (!mounted) return; // Ensure the widget is still in the tree
+    setState(() {
+      isProcessing = true;
+    });
+
+    try {
+      // If permissions are granted, proceed to get the bonded devices
+      List<BluetoothDevice> devices = await bluetooth.getBondedDevices();
+
+      // Look for the device with the matching MAC address
+      BluetoothDevice? targetDevice = devices.firstWhere(
+        (d) => d.address == macAddress,
+        orElse: () => BluetoothDevice("hazem", macAddressPrinter),
+      );
+
+      if (targetDevice != null) {
+        await bluetooth.connect(targetDevice);
+        if (!mounted) return; // Ensure the widget is still in the tree
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Connected to ${targetDevice.name}")),
+        );
+      } else {
+        if (!mounted) return; // Ensure the widget is still in the tree
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("No device with MAC address $macAddress")),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error connecting to device: $e")),
+        );
+      }
+    } finally {
+      if (!mounted) return; // Ensure the widget is still in the tree
+      setState(() {
+        isProcessing = false;
+      });
+    }
+  }
+
+  Future<void> _printInvoice({
+    required String macAddress,
+    required String invoiceNumber,
+    required String userType,
+    required String licensedOperator,
+    required String invoiceHeader,
+    required String date,
+    required String time,
+    required List<InvoiceItem> items,
+    required String customerName,
+    required String salesManNumber,
+    required String discount,
+    required String finalTotal,
+  }) async {
+    if (platform == "iOS") {
+      await _printInvoiceIOS(
+          macAddress: macAddress,
+          userType: userType,
+          items: items,
+          customerName: customerName,
+          invoiceHeader: invoiceHeader,
+          date: date,
+          time: time,
+          discount: discount,
+          finalTotal: finalTotal,
+          invoiceNumber: invoiceNumber,
+          salesManNumber: salesManNumber,
+          licensedOperator: licensedOperator);
+    } else {
+      await _printInvoiceAndroid(
+          macAddress: macAddress,
+          invoiceHeader: invoiceHeader,
+          userType: userType,
+          items: items,
+          customerName: customerName,
+          date: date,
+          time: time,
+          discount: discount,
+          finalTotal: finalTotal,
+          invoiceNumber: invoiceNumber,
+          salesManNumber: salesManNumber,
+          licensedOperator: licensedOperator);
+    }
+  }
+
+  // Fetch iOS Devices and Connect
+  Future<void> _connectToIOSDevice(String macAddress) async {
+    setState(() {
+      isProcessing = true;
+    });
+
+    try {
+      flutterBlueInstance.startScan(timeout: Duration(seconds: 5));
+      await for (var result in flutterBlueInstance.scanResults) {
+        for (var device in result) {
+          if (device.device.id.id == macAddress) {
+            await device.device.connect();
+            setState(() {
+              connectedIOSDevice = device.device;
+            });
+            flutterBlueInstance.stopScan();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text("Connected to ${device.device.name}")),
+            );
+            return;
+          }
+        }
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text("Device with MAC address $macAddress not found")),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error connecting to device: $e")),
+      );
+    } finally {
+      setState(() {
+        isProcessing = false;
+      });
+    }
+  }
+
+  Future<void> _printInvoiceIOS({
+    required String macAddress,
+    required String invoiceHeader,
+    required String invoiceNumber,
+    required String licensedOperator,
+    required String date,
+    required String time,
+    required String userType,
+    required List<InvoiceItem> items,
+    required String customerName,
+    required String salesManNumber,
+    required String discount,
+    required String finalTotal,
+  }) async {
+    if (connectedIOSDevice == null) {
+      await _connectToIOSDevice(macAddress);
+      if (connectedIOSDevice == null) return; // Stop if still not connected
+    }
+
+    final invoiceZPL = generateInvoiceZPL(
+      items: items,
+      userType: userType,
+      invoiceNumber: invoiceNumber,
+      invoiceHeader: invoiceHeader,
+      licensedOperator: licensedOperator,
+      date: date,
+      time: time,
+      customerName: customerName,
+      salesManNumber: salesManNumber,
+      discount: discount,
+      finalTotal: finalTotal,
+    );
+
+    try {
+      List<flutterBlue.BluetoothService> services =
+          await connectedIOSDevice!.discoverServices();
+      for (var service in services) {
+        for (var characteristic in service.characteristics) {
+          if (characteristic.properties.write) {
+            for (String chunk in _chunkZPL(invoiceZPL, 200)) {
+              await characteristic
+                  .write(Uint8List.fromList(utf8.encode(chunk)));
+              await Future.delayed(Duration(milliseconds: 200));
+            }
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text("Invoice printed successfully!")),
+            );
+            return;
+          }
+        }
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("No writable characteristic found")),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error printing invoice: $e")),
+      );
+    }
+  }
+
+  Future<void> _printInvoiceAndroid({
+    required String macAddress,
+    required String invoiceNumber,
+    required String invoiceHeader,
+    required String licensedOperator,
+    required String userType,
+    required String date,
+    required String time,
+    required List<InvoiceItem> items,
+    required String customerName,
+    required String salesManNumber,
+    required String discount,
+    required String finalTotal,
+  }) async {
+    await _connectToAndroidDevice(macAddress);
+
+    final invoiceZPL = generateInvoiceZPL(
+      invoiceHeader: invoiceHeader,
+      userType: userType,
+      items: items,
+      invoiceNumber: invoiceNumber,
+      licensedOperator: licensedOperator,
+      date: date,
+      time: time,
+      customerName: customerName,
+      salesManNumber: salesManNumber,
+      discount: discount,
+      finalTotal: finalTotal,
+    );
+
+    try {
+      bluetooth.write(invoiceZPL); // Pass the string directly
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Invoice printed successfully!")),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error printing invoice: $e")),
+      );
+    }
+  }
+
+  List<String> _chunkZPL(String zpl, int chunkSize) {
+    List<String> chunks = [];
+    for (int i = 0; i < zpl.length; i += chunkSize) {
+      chunks.add(zpl.substring(
+          i, i + chunkSize > zpl.length ? zpl.length : i + chunkSize));
+    }
+    return chunks;
+  }
+
+  String generateInvoiceZPL({
+    required String invoiceNumber,
+    required String invoiceHeader,
+    required String licensedOperator,
+    required String userType,
+    required String date,
+    required String time,
+    required String customerName,
+    required String salesManNumber,
+    required List<InvoiceItem> items,
+    required String discount,
+    required String finalTotal,
+  }) {
+    final int baseHeight = 510; // Starting height of the items
+    final int rowHeight = 30; // Height for each row
+    final int footerHeight = 160; // Space for footer
+    final int itemSectionHeight = items.length * rowHeight;
+    final int paperHeight = baseHeight + itemSectionHeight + footerHeight;
+
+    final StringBuffer zpl = StringBuffer();
+
+    // Header with Company Name, Invoice Details, and Shop Name
+    zpl.write("""
+^XA
+^CI28
+^CW1,E:TT0003M_.FNT
+^LL${paperHeight} // Dynamically replace paper height
+$invoiceHeader
+^FO1,218^GB569,0,8^FS
+
+// Invoice Details
+
+^FO20,310^A1N,30,30^FDالتاريخ: $date^FS
+^FO20,350^A1N,30,30^FDالوقت: $time^FS
+^FO160,390^A1N,30,30^FD${customerName.toString()}^FS
+  """);
+
+    if (userType == "quds" ||
+        licensedOperator == "999999999" ||
+        licensedOperator.isEmpty) {
+      zpl.write("""
+^FO160,230^A1N,30,30^FD رقم: $invoiceNumber^FS
+  """);
+    } else {
+      zpl.write("""
+^FO160,230^A1N,30,30^FDفاتورة ضريبية رقم: $invoiceNumber^FS
+^FO20,270^A1N,30,30^FD${widget.printed.toString() == "1" ? "Copy" : "Original"}^FS
+^FO360,270^A1N,30,30^FDمشغل مرخص^FS
+^FO360,310^A1N,30,30^FD$licensedOperator^FS
+  """);
+    }
+
+    // Table Header
+    zpl.write("""
+^FO5,445^GB500,3,3^FS
+^FO5,445^A1N,27,27^FDالاسم              السعر    الكمية     المجموع^FS
+^FO5,475^GB500,3,3^FS
+  """);
+
+    // Dynamic Vertical Lines for Columns
+    int tableStartY = 480;
+    zpl.write("""
+^FO100,${tableStartY}^GB3,${itemSectionHeight},3^FS // Vertical line for 'السعر'
+^FO200,${tableStartY}^GB3,${itemSectionHeight},3^FS // Vertical line for 'الكمية'
+^FO310,${tableStartY}^GB3,${itemSectionHeight},3^FS // Vertical line for 'الاسم'
+  """);
+
+    // Items Rows
+    int yPosition = tableStartY;
+    for (var item in items) {
+      String name = item.name.length > 30
+          ? item.name.substring(0, 30)
+          : item.name.padLeft(20);
+      String quantity = item.quantity.toStringAsFixed(1).padLeft(6);
+      String price = item.price.toStringAsFixed(1).padLeft(6);
+      String total = item.total.toStringAsFixed(1).padLeft(6);
+
+      zpl.write("""
+^FO330,$yPosition^A1N,21,21^FD$name^FS   // Aligned under 'الاسم'
+^FO210,$yPosition^A1N,28,28^FD$quantity^FS // Aligned under 'الكمية'
+^FO110,$yPosition^A1N,28,28^FD$price^FS   // Aligned under 'السعر'
+^FO10,$yPosition^A1N,28,28^FD$total^FS    // Aligned under 'المجموع'
+    """);
+      yPosition += rowHeight; // Adjust yPosition for the next item row
+    }
+
+    // Footer with Total, Discount, and Final Total
+    final double computedTotal =
+        items.fold<double>(0, (sum, item) => sum + item.total);
+
+    zpl.write("""
+^FO20,$yPosition^GB550,3,3^FS
+^FO20,${yPosition + 20}^A1N,30,30^FDالمجموع:        ${computedTotal.toStringAsFixed(1)}^FS
+^FO330,${yPosition + 20}^A1N,30,30^FDرقم المندوب^FS
+^FO20,${yPosition + 60}^A1N,30,30^FDالخصم:          ${discount}^FS
+^FO330,${yPosition + 60}^A1N,30,30^FD10^FS
+^FO20,${yPosition + 100}^GB550,3,3^FS
+^FO20,${yPosition + 130}^A1N,30,30^FDالمجموع النهائي:       ${finalTotal}^FS
+^XZ
+  """);
+
+    return zpl.toString();
+  }
+
+  getOrders() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    int? company_id = prefs.getInt('company_id');
+    int? salesman_id = prefs.getInt('salesman_id');
+    String? type = prefs.getString('type');
+    var url = type.toString() == "quds"
+        ? "${AppLink.ordersDetails}/${widget.id.toString()}/${company_id.toString()}/${salesman_id.toString()}"
+        : 'https://yaghm.com/admin/api/orders_details_vansale/${widget.fatoraNumber.toString()}/$company_id/$salesman_id';
+    var response = await http.get(Uri.parse(url));
+    var res = jsonDecode(response.body);
+    fatoraItems.clear();
+    for (int i = 0; i < res["orders_details"].length; i++) {
+      var init_total = (double.tryParse(
+                  res["orders_details"][i]["p_quantity"]?.toString() ?? '0') ??
+              0) *
+          (double.tryParse(
+                  res["orders_details"][i]["p_price"]?.toString() ?? '0') ??
+              0) *
+          (1 -
+              ((double.tryParse(
+                          res["orders_details"][i]["discount"]?.toString() ??
+                              '0') ??
+                      0) /
+                  100));
+      fatoraItems.add(
+        InvoiceItem(
+          name: res["orders_details"][i]['product']["p_name"] ?? "-",
+          quantity:
+              double.parse(res["orders_details"][i]["p_quantity"].toString()),
+          price: double.parse(res["orders_details"][i]["p_price"].toString()),
+          total: init_total,
+        ),
+      );
+    }
+
+    return res;
+  }
+
+  getKashf() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? token = prefs.getString('access_token');
+    int? company_id = prefs.getInt('company_id');
+    int? salesman_id = prefs.getInt('salesman_id');
+    var headers = {
+      'Authorization': 'Bearer $token',
+      'ContentType': 'application/json'
+    };
+    var url =
+        'https://yaghm.com/admin/api/getkashfs/${widget.fatoraNumber.toString()}/$company_id/$salesman_id/2';
+    var response = await http.get(Uri.parse(url), headers: headers);
+
+    var res = jsonDecode(response.body);
+    return res;
+  }
+
+  Widget order_card(
+      {String product_id = "",
+      String product_name = "",
+      String color_name = "",
+      String name = "",
+      String qty = "",
+      String price = "",
+      String total = ""}) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 15, left: 10, right: 10),
+      child: Container(
+        width: double.infinity,
+        height: 50,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.2),
+              spreadRadius: 7,
+              blurRadius: 5,
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // Expanded(flex: 1, child: Center(child: Text(product_id))),
+            Expanded(flex: 1, child: Center(child: Text(product_id))),
+            Expanded(flex: 1, child: Center(child: Text(product_name))),
+            Expanded(
+              flex: 1,
+              child: Container(
+                width: 40,
+                height: 40,
+                margin: EdgeInsets.symmetric(horizontal: 5.0),
+                decoration: BoxDecoration(
+                  color: _parseHexColor(color_name),
+                  border: Border.all(
+                    color: Colors.transparent,
+                    width: 2.0,
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+            Expanded(flex: 1, child: Center(child: Text(qty))),
+            Expanded(flex: 1, child: Center(child: Text("₪$price"))),
+            Expanded(flex: 1, child: Center(child: Text("₪$total"))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _parseHexColor(String colorName) {
+    try {
+      // Check if color_name is a valid hex string
+      if (colorName.isNotEmpty &&
+          RegExp(r'^[0-9A-Fa-f]{6}$').hasMatch(colorName)) {
+        return Color(int.parse('0xFF$colorName'));
+      } else {
+        return Colors.transparent; // Default color if invalid or empty
+      }
+    } catch (e) {
+      return Colors.transparent; // Fallback color on error
+    }
+  }
+}
