@@ -1,11 +1,13 @@
 class InvoiceItem {
   final String name;
+  final String bonus;
   final double quantity;
   final double price;
   final double total;
 
   InvoiceItem({
     required this.name,
+    required this.bonus,
     required this.quantity,
     required this.price,
     required this.total,

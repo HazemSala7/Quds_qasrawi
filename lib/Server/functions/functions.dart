@@ -14,7 +14,7 @@ class FunctionsAPI {
     });
   }
 
-  getRequest(String API_URL,
+  Future<Map<String, dynamic>> getRequest(String API_URL,
       {Map<String, dynamic>? jsonData, int? page}) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? token = prefs.getString('token');
@@ -34,18 +34,31 @@ class FunctionsAPI {
     }
 
     var response;
-    if (jsonData != null) {
-      final request = http.Request('GET', Uri.parse(API_URL));
-      request.headers.addAll(requestHeaders);
-      request.body = customJsonEncode(jsonData);
-      var streamedResponse = await request.send();
-      response = await http.Response.fromStream(streamedResponse);
-    } else {
-      response = await http.get(Uri.parse(API_URL), headers: requestHeaders);
-    }
+    try {
+      if (jsonData != null) {
+        final request = http.Request('GET', Uri.parse(API_URL));
+        request.headers.addAll(requestHeaders);
+        request.body = customJsonEncode(jsonData);
 
-    var res = jsonDecode(response.body);
-    return res;
+        // Apply timeout to the send and stream operations
+        var streamedResponse =
+            await request.send().timeout(Duration(milliseconds: 150000000));
+        response = await http.Response.fromStream(streamedResponse);
+      } else {
+        // Apply timeout to the get operation
+        response = await http
+            .get(Uri.parse(API_URL), headers: requestHeaders)
+            .timeout(Duration(milliseconds: 150000000));
+      }
+
+      // Decode the response body
+      var res = jsonDecode(response.body);
+      return res;
+    } catch (e) {
+      // Handle timeout and other errors
+      print("Error during getRequest: $e");
+      throw Exception('Request failed: $e');
+    }
   }
 }
 

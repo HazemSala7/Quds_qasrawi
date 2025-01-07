@@ -4,7 +4,7 @@ class ProductQuds {
   String companyId;
   String images;
   String description;
-  int categoryId;
+  String categoryId;
   String productBarcode;
   String quantity;
 
@@ -39,7 +39,7 @@ class ProductQuds {
       companyId: json['company_id'] ?? "",
       images: json['images'] ?? "",
       description: json['description'] ?? "",
-      categoryId: json['category_id'] ?? 0,
+      categoryId: json['category_id'] ?? "0",
       productBarcode: json['product_barcode'] ?? "",
       quantity: json['quantity'] ?? "",
     );

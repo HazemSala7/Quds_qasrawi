@@ -63,13 +63,18 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
 
   void _onQRViewCreated(QRViewController controller) {
     this.controller = controller;
+    bool isPopped = false; // Prevent multiple pops
+
     controller.scannedDataStream.listen((scanData) {
-      setState(() {
-        result = scanData;
-      });
-      // Automatically pop the screen and return the barcode
-      if (result != null) {
-        Navigator.pop(context, result!.code);
+      debugPrint('Scan data received: $scanData');
+      if (scanData != null && scanData.code != null && !isPopped) {
+        setState(() {
+          result = scanData;
+        });
+        isPopped = true; // Mark as popped
+        Navigator.pop(context, scanData.code); // Pop with valid result
+      } else {
+        debugPrint('Invalid scan data or screen already popped.');
       }
     });
   }

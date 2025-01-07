@@ -59,6 +59,7 @@ class _ProductCardQudsState extends State<ProductCardQuds> {
                       customer_id: widget.customer_id.toString(),
                       price: widget.price,
                       qty: widget.qty,
+                      qtyExist: widget.qty,
                       desc: widget.desc,
                     )));
       },

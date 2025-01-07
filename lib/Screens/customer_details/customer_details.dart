@@ -77,8 +77,16 @@ class _CustomerDetailsState extends State<CustomerDetails> {
         'phone1': phoneNumberController.text,
       },
     );
-
     var data = jsonDecode(response.body);
+    print("data");
+    print({
+      'customer_id': widget.id.toString(),
+      'company_id': company_id.toString(),
+      'salesman_id': salesman_id.toString(),
+      'c_name': nameController.text,
+      'phone1': phoneNumberController.text,
+    });
+    print(data);
     if (data['status'] == 'true') {
       Navigator.of(context, rootNavigator: true).pop();
       Fluttertoast.showToast(msg: "تم تعديل أسم الزبون بنجاح");
@@ -203,6 +211,7 @@ class _CustomerDetailsState extends State<CustomerDetails> {
                       customer_id: widget.name.toString(),
                       price: res["price"],
                       qty: res["quantity"] ?? "0",
+                      qtyExist: res["quantity"] ?? "0",
                     )));
       } catch (e) {
         Navigator.of(context, rootNavigator: true).pop();
@@ -265,6 +274,7 @@ class _CustomerDetailsState extends State<CustomerDetails> {
         (p) => p['id'] == productId.toString(),
         orElse: () => {},
       );
+
       if (product.isNotEmpty) {
         Navigator.of(context, rootNavigator: true).pop();
         setState(() {
@@ -288,6 +298,7 @@ class _CustomerDetailsState extends State<CustomerDetails> {
               customer_id: widget.name.toString(),
               price: product["price"].toString(),
               qty: product['quantity'] ?? "0",
+              qtyExist: product['quantity'] ?? "0",
             ),
           ),
         );
@@ -309,14 +320,14 @@ class _CustomerDetailsState extends State<CustomerDetails> {
         int? company_id = prefs.getInt('company_id');
         int? salesman_id = prefs.getInt('salesman_id');
         String? type = prefs.getString('type');
-
         // API URL for barcode search
         var url = type.toString() == "quds"
             ? 'https://yaghm.com/admin/api/search_products_barcode/${company_id.toString()}/${salesman_id.toString()}/${scanBarcode.toString()}'
             : 'https://yaghm.com/admin/api/search_products_barcode_vansale/${company_id.toString()}/${salesman_id.toString()}/${scanBarcode.toString()}';
+        print("url");
+        print(url);
         var response = await http.get(Uri.parse(url));
         var res = jsonDecode(response.body)["products"][0];
-
         var price = "0";
         var prices = res["prices"];
 
@@ -348,6 +359,8 @@ class _CustomerDetailsState extends State<CustomerDetails> {
             price = _price["price"];
           }
         }
+        print("res");
+        print(res["qty"]);
 
         // Navigate to AddProduct screen
         Navigator.of(context, rootNavigator: true).pop();
@@ -372,8 +385,10 @@ class _CustomerDetailsState extends State<CustomerDetails> {
               name: res["p_name"] ?? "Unknown Product",
               customer_id: widget.name.toString(),
               price: price,
-              qty: res["qty"].toString(),
-              qtyExist: res["qty_exist"].toString(),
+              qty: res["quantity"].toString(),
+              qtyExist: type.toString() == "quds"
+                  ? res["quantity"].toString()
+                  : res["qty"].toString(),
             ),
           ),
         );
@@ -437,14 +452,17 @@ class _CustomerDetailsState extends State<CustomerDetails> {
           }
           updatedProducts.add(mutableProduct);
         });
+        print("1");
         var localProduct = updatedProducts.firstWhere(
             (product) => product['product_barcode'] == scanBarcode.toString(),
             orElse: () => {});
         if (localProduct.isNotEmpty) {
           Navigator.of(context, rootNavigator: true).pop();
+
           setState(() {
             badrcodeController.text = "";
           });
+
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -465,6 +483,7 @@ class _CustomerDetailsState extends State<CustomerDetails> {
                 customer_id: widget.name.toString(),
                 price: localProduct["price"].toString(),
                 qty: localProduct["quantity"].toString(),
+                qtyExist: localProduct["quantity"].toString(),
               ),
             ),
           );
@@ -527,6 +546,8 @@ class _CustomerDetailsState extends State<CustomerDetails> {
           }
         }
       } catch (e) {
+        print("121212eee");
+        print(e);
         Navigator.of(context, rootNavigator: true).pop();
         Fluttertoast.showToast(
             msg: "المنتج غير متوفر , الرجاء المحاولة فيما بعد");
@@ -544,7 +565,8 @@ class _CustomerDetailsState extends State<CustomerDetails> {
     setState(() {
       scanBarcode = barcode.toString();
     });
-
+    print("scanBarcode");
+    print(scanBarcode);
     scanBarcode.toString() == "" && dontgo == false ? dont() : search_bar();
   }
 
@@ -824,15 +846,34 @@ class _CustomerDetailsState extends State<CustomerDetails> {
                                     .isKeyPressed(LogicalKeyboardKey.enter)) {
                                   SharedPreferences prefs =
                                       await SharedPreferences.getInstance();
-                                  //     String? type = prefs.getString('type') ?? "quds";
-                                  //     if  (type.toString()=="quds"){
-                                  //       setState(() {
-                                  //   scanBarcode = badrcodeController.text;
-                                  // });
-                                  //     }else {
-
-                                  //     }
-
+                                  setState(() {
+                                    scanBarcode = badrcodeController.text;
+                                  });
+                                  showDialog(
+                                    context: context,
+                                    builder: (BuildContext context) {
+                                      return AlertDialog(
+                                        content: SizedBox(
+                                            height: 100,
+                                            width: 100,
+                                            child: Center(
+                                                child:
+                                                    CircularProgressIndicator())),
+                                      );
+                                    },
+                                  );
+                                  setState(() {});
+                                }
+                              },
+                              child: TextField(
+                                controller: badrcodeController,
+                                textInputAction: TextInputAction.done,
+                                textAlign: TextAlign.center,
+                                obscureText: false,
+                                onSubmitted: (value) async {
+                                  setState(() {
+                                    scanBarcode = badrcodeController.text;
+                                  });
                                   showDialog(
                                     context: context,
                                     builder: (BuildContext context) {
@@ -847,13 +888,7 @@ class _CustomerDetailsState extends State<CustomerDetails> {
                                     },
                                   );
                                   search_bar();
-                                }
-                              },
-                              child: TextField(
-                                controller: badrcodeController,
-                                textInputAction: TextInputAction.done,
-                                textAlign: TextAlign.center,
-                                obscureText: false,
+                                },
                                 decoration: InputDecoration(
                                   hintText: 'بحث عن باركود الصنف',
                                   hintStyle: TextStyle(

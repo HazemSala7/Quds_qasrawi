@@ -297,7 +297,9 @@ class _ProductsState extends State<Products> {
 
   Widget categoriesMethod() {
     return Visibility(
-      visible: type.toString() == "quds" && categories.length != 0,
+      visible: type.toString() == "quds" &&
+          categories != null &&
+          categories.length != 0,
       child: Padding(
         padding: const EdgeInsets.only(top: 15, right: 10),
         child: Container(
@@ -402,15 +404,149 @@ class _ProductsState extends State<Products> {
                   }
                 } else {
                   if (_.toString().isEmpty) {
+                    SharedPreferences prefs =
+                        await SharedPreferences.getInstance();
+                    int? company_id = prefs.getInt('company_id');
                     CartDatabaseHelper _dbHelper = CartDatabaseHelper();
                     List<Map<String, dynamic>> localProducts =
                         type.toString() == "quds"
                             ? await _dbHelper.getProductsQuds()
                             : await _dbHelper.getProductsVansale();
+                    List<Map<String, dynamic>> localPrices =
+                        await _dbHelper.getPrices();
+                    List<Map<String, dynamic>> localLastPrices =
+                        await _dbHelper.getLastPrices();
+                    List<Map<String, dynamic>> updatedProducts = [];
+                    localProducts.forEach((product) {
+                      Map<String, dynamic> mutableProduct = Map.from(product);
+                      int product_id = int.parse(mutableProduct['id']);
+                      int customer_id = int.parse(widget.id);
+                      String price_code = prefs.getString('price_code') ?? '';
+                      List<Map<String, dynamic>> prices =
+                          localPrices.where((price) {
+                        return price['product_id'].toString() ==
+                                product_id.toString() &&
+                            price['company_id'].toString() ==
+                                company_id.toString();
+                      }).toList();
+
+                      List<Map<String, dynamic>> lastPriceCheck =
+                          localLastPrices.where((lastPrice) {
+                        return lastPrice['product_id'].toString() ==
+                                product_id.toString() &&
+                            lastPrice['company_id'].toString() ==
+                                company_id.toString() &&
+                            lastPrice['customer_id'].toString() ==
+                                customer_id.toString();
+                      }).toList();
+                      if (lastPriceCheck.isEmpty) {
+                        if (prices.isEmpty) {
+                          mutableProduct['price'] = '0';
+                        } else if (prices.length == 1) {
+                          mutableProduct['price'] =
+                              prices[0]['price'].toString();
+                        } else {
+                          var selectedPrice = prices.firstWhere(
+                              (price) => price['price_code'] == price_code,
+                              orElse: () => {'price': '0'});
+                          mutableProduct['price'] =
+                              selectedPrice['price'].toString();
+                        }
+                      } else {
+                        mutableProduct['price'] =
+                            lastPriceCheck[0]['price'].toString();
+                      }
+
+                      mutableProduct['price'] =
+                          double.parse(mutableProduct['price'])
+                              .toStringAsFixed(1);
+
+                      if (mutableProduct['images'] != null &&
+                          mutableProduct['images'].length > 7) {
+                        mutableProduct['images'] =
+                            "https:/${mutableProduct['images'].substring(7)}";
+                      }
+                      if (selectedCategoryId == 0 ||
+                          mutableProduct['category_id'] == selectedCategoryId) {
+                        updatedProducts.add(mutableProduct);
+                      }
+                    });
+
                     setState(() {
-                      _posts = localProducts;
+                      _posts = updatedProducts;
                     });
                   } else {
+                    SharedPreferences prefs =
+                        await SharedPreferences.getInstance();
+                    int? company_id = prefs.getInt('company_id');
+                    CartDatabaseHelper _dbHelper = CartDatabaseHelper();
+                    List<Map<String, dynamic>> localProducts =
+                        type.toString() == "quds"
+                            ? await _dbHelper.getProductsQuds()
+                            : await _dbHelper.getProductsVansale();
+                    List<Map<String, dynamic>> localPrices =
+                        await _dbHelper.getPrices();
+                    List<Map<String, dynamic>> localLastPrices =
+                        await _dbHelper.getLastPrices();
+                    List<Map<String, dynamic>> updatedProducts = [];
+                    localProducts.forEach((product) {
+                      Map<String, dynamic> mutableProduct = Map.from(product);
+                      int product_id = int.parse(mutableProduct['id']);
+                      int customer_id = int.parse(widget.id);
+                      String price_code = prefs.getString('price_code') ?? '';
+                      List<Map<String, dynamic>> prices =
+                          localPrices.where((price) {
+                        return price['product_id'].toString() ==
+                                product_id.toString() &&
+                            price['company_id'].toString() ==
+                                company_id.toString();
+                      }).toList();
+
+                      List<Map<String, dynamic>> lastPriceCheck =
+                          localLastPrices.where((lastPrice) {
+                        return lastPrice['product_id'].toString() ==
+                                product_id.toString() &&
+                            lastPrice['company_id'].toString() ==
+                                company_id.toString() &&
+                            lastPrice['customer_id'].toString() ==
+                                customer_id.toString();
+                      }).toList();
+                      if (lastPriceCheck.isEmpty) {
+                        if (prices.isEmpty) {
+                          mutableProduct['price'] = '0';
+                        } else if (prices.length == 1) {
+                          mutableProduct['price'] =
+                              prices[0]['price'].toString();
+                        } else {
+                          var selectedPrice = prices.firstWhere(
+                              (price) => price['price_code'] == price_code,
+                              orElse: () => {'price': '0'});
+                          mutableProduct['price'] =
+                              selectedPrice['price'].toString();
+                        }
+                      } else {
+                        mutableProduct['price'] =
+                            lastPriceCheck[0]['price'].toString();
+                      }
+
+                      mutableProduct['price'] =
+                          double.parse(mutableProduct['price'])
+                              .toStringAsFixed(1);
+
+                      if (mutableProduct['images'] != null &&
+                          mutableProduct['images'].length > 7) {
+                        mutableProduct['images'] =
+                            "https:/${mutableProduct['images'].substring(7)}";
+                      }
+                      if (selectedCategoryId == 0 ||
+                          mutableProduct['category_id'] == selectedCategoryId) {
+                        updatedProducts.add(mutableProduct);
+                      }
+                    });
+
+                    setState(() {
+                      _posts = updatedProducts;
+                    });
                     setState(() {
                       _posts = _posts
                           .where((customer) =>
@@ -452,9 +588,11 @@ class _ProductsState extends State<Products> {
     int? salesman_id = prefs.getInt('salesman_id');
     String? code_price = prefs.getString('price_code');
     try {
-      var url =
-          'https://yaghm.com/admin/api/search_products/${idController.text}/${company_id.toString()}/${salesman_id.toString()}/${widget.id.toString()}/${code_price}';
-
+      var url = type.toString() == "quds"
+          ? 'https://yaghm.com/admin/api/search_products/${idController.text}/${company_id.toString()}/${salesman_id.toString()}/${widget.id.toString()}/${code_price}'
+          : 'https://yaghm.com/admin/api/search_products_vansale_new/${company_id.toString()}/${salesman_id.toString()}/${widget.id.toString()}/${code_price}/${idController.text}';
+      print("url");
+      print(url);
       var response = await http.get(Uri.parse(url));
       var res = jsonDecode(response.body)["products"];
       setState(() {
@@ -517,12 +655,11 @@ class _ProductsState extends State<Products> {
 
       try {
         var url = selectedCategoryIndex == 0
-            ? "https://yaghm.com/admin/api/products_vansale/${company_id.toString()}/${salesman_id.toString()}/${widget.id.toString()}/${code_price}?page=$_page"
+            ? type.toString() == "quds"
+                ? "${AppLink.allProductsProducts}/${company_id.toString()}/${salesman_id.toString()}/${widget.id.toString()}/${code_price}?page=$_page"
+                : "https://yaghm.com/admin/api/products_vansale/${company_id.toString()}/${salesman_id.toString()}/${widget.id.toString()}/${code_price}?page=$_page"
             : "${AppLink.productsByCategoryID}/${company_id.toString()}/${salesman_id.toString()}/${widget.id.toString()}/${code_price}/${selectedCategoryId}?page=$_page";
-        ;
-
         final res = await http.get(Uri.parse(url));
-
         final List fetchedPosts = json.decode(res.body)["products"]["data"];
         if (fetchedPosts.isNotEmpty) {
           setState(() {
@@ -651,7 +788,7 @@ class _ProductsState extends State<Products> {
         if (mutableProduct['images'] != null &&
             mutableProduct['images'].length > 7) {
           mutableProduct['images'] =
-              "https://aliexpress.ps/quds_laravel/public/storage/${mutableProduct['images'].substring(7)}";
+              "https:/${mutableProduct['images'].substring(7)}";
         }
         if (selectedCategoryId == 0 ||
             mutableProduct['category_id'] == selectedCategoryId) {

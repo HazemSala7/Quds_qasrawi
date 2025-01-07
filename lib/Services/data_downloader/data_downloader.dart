@@ -36,6 +36,7 @@ class DataDownloader {
             "${AppLink.allProductsQudsLocal}/${company_id.toString()}/${salesman_id.toString()}")
         : await _functionsAPI.getRequest(
             "${AppLink.allProductsVansaleProductsLocal}/${company_id.toString()}/${salesman_id.toString()}");
+
     type.toString() == "quds"
         ? await _saveProductsQuds(products["products"])
         : await _saveProductsVansale(products["products"]);
@@ -71,7 +72,7 @@ class DataDownloader {
         await db!.insert('products_quds', product.toJson());
       }
     } catch (e) {
-      print(e);
+      Fluttertoast.showToast(msg: e.toString());
     }
   }
 

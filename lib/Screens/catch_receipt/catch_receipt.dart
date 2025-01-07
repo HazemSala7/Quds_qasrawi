@@ -1299,9 +1299,11 @@ class _CatchReceiptState extends State<CatchReceipt> {
       var response = await request.send();
       response.stream.transform(utf8.decoder).listen((value) async {
         Map valueMap = json.decode(value);
+        print("valueMap");
+        print(valueMap);
         if (valueMap['message'].toString() ==
             'Catch Receipt created successfully') {
-          if (senderName.toString() != "") {
+          if (senderName.toString() != "" || senderName!.isNotEmpty) {
             showDialog(
               context: context,
               builder: (BuildContext context) {
@@ -1371,7 +1373,11 @@ class _CatchReceiptState extends State<CatchReceipt> {
               },
             );
             if (pdf.toString() == "nothing") {
+              var totalValue = parseValue(DiscountController.text) +
+                  parseValue(TOTAL.text) +
+                  parseValue(CashController.text);
               _printInvoice(
+                  printed: "0",
                   macAddress: macAddressPrinter.toString(),
                   invoiceHeader: invoiceHeader.toString(),
                   cashTotal:
@@ -1382,10 +1388,10 @@ class _CatchReceiptState extends State<CatchReceipt> {
                   discount: DiscountController.text == ""
                       ? "0"
                       : DiscountController.text,
-                  finalTotal:
-                      CashController.text == "" ? "0" : CashController.text,
-                  invoiceNumber:
-                      valueMap["catch_reciept"]["qabd_id"].toString(),
+                  finalTotal: totalValue.toString(),
+                  invoiceNumber: type.toString() == "quds"
+                      ? valueMap["catch_reciept"]["id"].toString()
+                      : valueMap["catch_reciept"]["qabd_id"].toString(),
                   salesManNumber: salesman_id.toString(),
                   shaksTotal: TOTAL.text,
                   licensedOperator: shopNo.toString());
@@ -1393,6 +1399,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
                 updateCatchReceiptPrintedValue(
                     valueMap["catch_reciept"]["qabd_id"].toString(), "1");
               }
+              Navigator.pop(context);
             }
           } else {
             Navigator.of(context, rootNavigator: true).pop();
@@ -1404,6 +1411,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
                   macAddress: macAddressPrinter.toString(),
                   invoiceHeader: invoiceHeader.toString(),
                   time: actualTime.toString(),
+                  printed: "0",
                   cashTotal:
                       CashController.text == "" ? "0" : CashController.text,
                   customerName: widget.name.toString(),
@@ -1413,8 +1421,9 @@ class _CatchReceiptState extends State<CatchReceipt> {
                       : DiscountController.text,
                   finalTotal:
                       CashController.text == "" ? "0" : CashController.text,
-                  invoiceNumber:
-                      valueMap["catch_reciept"]["qabd_id"].toString(),
+                  invoiceNumber: type.toString() == "quds"
+                      ? valueMap["catch_reciept"]["id"].toString()
+                      : valueMap["catch_reciept"]["qabd_id"].toString(),
                   salesManNumber: salesman_id.toString(),
                   shaksTotal: TOTAL.text,
                   licensedOperator: shopNo.toString());
@@ -1426,12 +1435,26 @@ class _CatchReceiptState extends State<CatchReceipt> {
             pdf;
             Navigator.pop(context);
           }
-          addHistory(widget.id, "2");
+          if (type != "quds") {
+            addHistory(widget.id, "2");
+          }
         } else {
           Navigator.of(context, rootNavigator: true).pop();
           print('failed');
         }
       });
+    }
+  }
+
+  double parseValue(dynamic value) {
+    if (value == null || value.toString().isEmpty) {
+      return 0.0; // Default to 0.0 if value is null or empty
+    }
+    try {
+      return double.parse(value.toString());
+    } catch (e) {
+      print('Error parsing value: $value');
+      return 0.0; // Default to 0.0 on parse failure
     }
   }
 
@@ -1442,6 +1465,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
     required String invoiceHeader,
     required String date,
     required String time,
+    required String printed,
     required String customerName,
     required String salesManNumber,
     required String discount,
@@ -1452,6 +1476,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
     if (platform == "iOS") {
       await _printInvoiceIOS(
           macAddress: macAddress,
+          printed: printed,
           cashTotal: cashTotal,
           customerName: customerName,
           invoiceHeader: invoiceHeader,
@@ -1467,6 +1492,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
       await _printInvoiceAndroid(
           macAddress: macAddress,
           cashTotal: cashTotal,
+          printed: printed,
           customerName: customerName,
           date: date,
           time: time,
@@ -1530,36 +1556,64 @@ class _CatchReceiptState extends State<CatchReceipt> {
     try {
       // If permissions are granted, proceed to get the bonded devices
       List<BluetoothDevice> devices = await bluetooth.getBondedDevices();
-      print("devices");
-      print(devices[0].address);
 
       // Look for the device with the matching MAC address
       BluetoothDevice? targetDevice = devices.firstWhere(
         (d) => d.address == macAddress,
         orElse: () => BluetoothDevice("hazem", macAddressPrinter),
       );
-
-      print("targetDevice");
-      print(targetDevice);
       if (targetDevice != null) {
         print("1");
         await bluetooth.connect(targetDevice);
         if (!mounted) return; // Ensure the widget is still in the tree
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(content: Text("Connected to ${targetDevice.name}")),
+        // );
+      } else {
+        if (!mounted) return; // Ensure the widget is still in the tree
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(content: Text("No device with MAC address $macAddress")),
+        // );
+      }
+    } catch (e) {
+      if (mounted) {
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(content: Text("Error connecting to device: $e")),
+        // );
+      }
+    } finally {
+      if (!mounted) return; // Ensure the widget is still in the tree
+      setState(() {
+        isProcessing = false;
+      });
+    }
+  }
+
+  Future<void> _disconnectFromAndroidDevice() async {
+    if (!mounted) return; // Ensure the widget is still in the tree
+    setState(() {
+      isProcessing = true;
+    });
+
+    try {
+      // Explicitly check if the device is connected
+      bool? isConnected = await bluetooth.isConnected;
+      if (isConnected!) {
+        await bluetooth.disconnect();
+        if (!mounted) return; // Ensure the widget is still in the tree
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Connected to ${targetDevice.name}")),
+          SnackBar(content: Text("Device disconnected successfully")),
         );
       } else {
         if (!mounted) return; // Ensure the widget is still in the tree
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("No device with MAC address $macAddress")),
+          SnackBar(content: Text("No device is currently connected")),
         );
       }
     } catch (e) {
-      print("Error");
-      print(e);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Error connecting to device: $e")),
+          SnackBar(content: Text("Error disconnecting from device: $e")),
         );
       }
     } finally {
@@ -1578,6 +1632,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
     required String date,
     required String time,
     required String customerName,
+    required String printed,
     required String salesManNumber,
     required String discount,
     required String shaksTotal,
@@ -1591,6 +1646,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
 
     final invoiceZPL = generateInvoiceZPL(
       invoiceNumber: invoiceNumber,
+      printed: printed,
       licensedOperator: licensedOperator,
       invoiceHeader: invoiceHeader,
       date: date,
@@ -1637,6 +1693,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
     required String licensedOperator,
     required String date,
     required String time,
+    required String printed,
     required String customerName,
     required String invoiceHeader,
     required String salesManNumber,
@@ -1649,6 +1706,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
 
     final invoiceZPL = generateInvoiceZPL(
       invoiceNumber: invoiceNumber,
+      printed: printed,
       licensedOperator: licensedOperator,
       invoiceHeader: invoiceHeader,
       date: date,
@@ -1663,13 +1721,15 @@ class _CatchReceiptState extends State<CatchReceipt> {
 
     try {
       bluetooth.write(invoiceZPL); // Pass the string directly
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Invoice printed successfully!")),
-      );
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   SnackBar(content: Text("Invoice printed successfully!")),
+      // );
+      await _disconnectFromAndroidDevice();
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Error printing invoice: $e")),
       );
+      await _disconnectFromAndroidDevice();
     }
   }
 
@@ -2108,6 +2168,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
 String generateInvoiceZPL({
   required String invoiceNumber,
   required String invoiceHeader,
+  required String printed,
   required String licensedOperator,
   required String date,
   required String time,
@@ -2118,6 +2179,8 @@ String generateInvoiceZPL({
   required String cashTotal,
   required String finalTotal,
 }) {
+  print('printed');
+  print(printed);
   // final int baseHeight = 380; // Starting height of the items
   // final int rowHeight = 30; // Height for each row
   // final int footerHeight = 160; // Space for footer
@@ -2131,7 +2194,7 @@ String generateInvoiceZPL({
   ^CI28
   ^CW1,E:TT0003M_.FNT
   ^LL700
-
+  ^PA0,1,1,1
   $invoiceHeader
 ^FO1,218^GB569,0,8^FS
 
@@ -2146,10 +2209,19 @@ String generateInvoiceZPL({
   """);
 
   if (licensedOperator.toString() == "999999999" ||
-      licensedOperator == null ||
+      licensedOperator.toString() == "0" ||
+      licensedOperator == "null" ||
       licensedOperator.toString() == "") {
     zpl.write("""
  ^FO100,240^A1N,30,30^FD رقم: $invoiceNumber^FS
+  """);
+  } else if (printed.toString() == "1") {
+    zpl.write("""
+
+  ^FO100,240^A1N,30,30^FDسند قبض رقم: $invoiceNumber^FS
+  ^FO20,290^A1N,30,30^FDCopy^FS
+  ^FO360,290^A1N,30,30^FDمشتغل مرخص^FS
+  ^FO360,330^A1N,30,30^FD$licensedOperator^FS
   """);
   } else {
     zpl.write("""

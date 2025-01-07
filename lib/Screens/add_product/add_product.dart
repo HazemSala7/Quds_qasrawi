@@ -65,11 +65,13 @@ class _AddProductState extends State<AddProduct> {
     descController.text = widget.desc;
     priceController.text = widget.price.toString();
     qtyController.text = widget.isOnline
-        ? widget.checkProductBarcode20or13
+        ? _type.toString() == "vansale"
             ? widget.qtyExist.toString()
-            : widget.qty.toString() == "null"
-                ? "0"
-                : widget.qty.toString()
+            : widget.checkProductBarcode20or13
+                ? widget.qtyExist.toString()
+                : widget.qty.toString() == "null"
+                    ? "0"
+                    : widget.qty.toString()
         : widget.qtyExist.toString();
     discountContrller.text = "0";
     qty.text = widget.checkProductBarcode20or13 ? widget.qty.toString() : "1";
@@ -222,7 +224,7 @@ class _AddProductState extends State<AddProduct> {
                         Expanded(
                           flex: 1,
                           child: Text(
-                            "الكمية الموجوده",
+                            "الكمية الموجودة",
                             style: TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.bold),
                           ),
@@ -239,9 +241,6 @@ class _AddProductState extends State<AddProduct> {
                           child: Container(
                             height: 50,
                             child: TextField(
-                              readOnly: widget.checkProductBarcode20or13
-                                  ? true
-                                  : false,
                               keyboardType: TextInputType.numberWithOptions(
                                   signed: true, decimal: true),
                               controller: qty,

@@ -825,6 +825,8 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   editUser() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? macAddressPrinter = prefs.getString('mac_address_printer');
     String? deviceId = await _getId();
     var url = 'https://yaghm.com/admin/api/delete_user/$deviceId';
     var headers = {"Accept": "application/json"};
@@ -871,6 +873,7 @@ class _AdminScreenState extends State<AdminScreen> {
         'password': passwordController.text,
         'device_id': deviceId.toString(),
         'name': nameController.text,
+        'mac_address_printer': macAddressPrinter.toString(),
         'company_id': companyIDController.text,
         'device_type': Platform.isAndroid ? "android" : "ios",
         'salesman_id': salesmanIDController.text,

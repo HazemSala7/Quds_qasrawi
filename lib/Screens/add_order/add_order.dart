@@ -830,14 +830,14 @@ class _AddOrderState extends State<AddOrder> {
       if (targetDevice != null) {
         await bluetooth.connect(targetDevice);
         if (!mounted) return; // Ensure the widget is still in the tree
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Connected to ${targetDevice.name}")),
-        );
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(content: Text("Connected to ${targetDevice.name}")),
+        // );
       } else {
         if (!mounted) return; // Ensure the widget is still in the tree
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("No device with MAC address $macAddress")),
-        );
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(content: Text("No device with MAC address $macAddress")),
+        // );
       }
     } catch (e) {
       if (mounted) {
@@ -960,6 +960,41 @@ class _AddOrderState extends State<AddOrder> {
     }
   }
 
+  Future<void> _disconnectFromAndroidDevice() async {
+    if (!mounted) return; // Ensure the widget is still in the tree
+    setState(() {
+      isProcessing = true;
+    });
+
+    try {
+      // Explicitly check if the device is connected
+      bool? isConnected = await bluetooth.isConnected;
+      if (isConnected!) {
+        await bluetooth.disconnect();
+        if (!mounted) return; // Ensure the widget is still in the tree
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Device disconnected successfully")),
+        );
+      } else {
+        if (!mounted) return; // Ensure the widget is still in the tree
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("No device is currently connected")),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error disconnecting from device: $e")),
+        );
+      }
+    } finally {
+      if (!mounted) return; // Ensure the widget is still in the tree
+      setState(() {
+        isProcessing = false;
+      });
+    }
+  }
+
   Future<void> _printInvoiceAndroid({
     required String macAddress,
     required String invoiceNumber,
@@ -992,13 +1027,15 @@ class _AddOrderState extends State<AddOrder> {
 
     try {
       bluetooth.write(invoiceZPL); // Pass the string directly
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Invoice printed successfully!")),
-      );
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   SnackBar(content: Text("Invoice printed successfully!")),
+      // );
+      await _disconnectFromAndroidDevice();
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Error printing invoice: $e")),
       );
+      await _disconnectFromAndroidDevice();
     }
   }
 
@@ -1038,6 +1075,7 @@ class _AddOrderState extends State<AddOrder> {
 ^CI28
 ^CW1,E:TT0003M_.FNT
 ^LL${paperHeight} // Dynamically replace paper height
+^PA0,1,1,1
 $invoiceHeader
 ^FO1,218^GB569,0,8^FS
 
@@ -1066,15 +1104,16 @@ $invoiceHeader
     // Table Header
     zpl.write("""
 ^FO5,445^GB500,3,3^FS
-^FO5,445^A1N,27,27^FDالاسم              السعر    الكمية     المجموع^FS
+^FO5,445^A1N,27,27^FDالاسم               الكمية       السعر   المجموع^FS
 ^FO5,475^GB500,3,3^FS
   """);
 
     // Dynamic Vertical Lines for Columns
     int tableStartY = 480;
     zpl.write("""
-^FO100,${tableStartY}^GB3,${itemSectionHeight},3^FS // Vertical line for 'السعر'
 ^FO200,${tableStartY}^GB3,${itemSectionHeight},3^FS // Vertical line for 'الكمية'
+^FO100,${tableStartY}^GB3,${itemSectionHeight},3^FS // Vertical line for 'السعر'
+
 ^FO310,${tableStartY}^GB3,${itemSectionHeight},3^FS // Vertical line for 'الاسم'
   """);
 
@@ -1106,7 +1145,7 @@ $invoiceHeader
 ^FO20,${yPosition + 20}^A1N,30,30^FDالمجموع:        ${computedTotal.toStringAsFixed(1)}^FS
 ^FO330,${yPosition + 20}^A1N,30,30^FDرقم المندوب^FS
 ^FO20,${yPosition + 60}^A1N,30,30^FDالخصم:          ${discount}^FS
-^FO330,${yPosition + 60}^A1N,30,30^FD10^FS
+^FO330,${yPosition + 60}^A1N,30,30^FD${salesManNumber.toString()}^FS
 ^FO20,${yPosition + 100}^GB550,3,3^FS
 ^FO20,${yPosition + 130}^A1N,30,30^FDالمجموع النهائي:       ${finalTotal}^FS
 ^XZ
@@ -1218,6 +1257,7 @@ $invoiceHeader
       fatoraItems.add(
         InvoiceItem(
           name: parsedData[i]["name"],
+          bonus: parsedData[i]["ponus1"].toString(),
           quantity: parsedData[i]["quantity"],
           price: parsedData[i]["price"],
           total: parsedData[i]["quantity"] * parsedData[i]["price"],
@@ -1411,7 +1451,9 @@ $invoiceHeader
                   finalTotal: valueafterController.text == ""
                       ? valueController.text
                       : valueafterController.text,
-                  invoiceNumber: valueMap["fatora"]["fatora_no"].toString(),
+                  invoiceNumber: type.toString() == "quds"
+                      ? valueMap["fatora"]["id"].toString()
+                      : valueMap["fatora"]["fatora_no"].toString(),
                   salesManNumber: salesman_id.toString(),
                   licensedOperator: shopNo.toString());
               if (type != "quds") {
@@ -1450,7 +1492,9 @@ $invoiceHeader
                   finalTotal: valueafterController.text == ""
                       ? valueController.text
                       : valueafterController.text,
-                  invoiceNumber: valueMap["fatora"]["fatora_no"].toString(),
+                  invoiceNumber: type.toString() == "quds"
+                      ? valueMap["fatora"]["id"].toString()
+                      : valueMap["fatora"]["fatora_no"].toString(),
                   salesManNumber: salesman_id.toString(),
                   licensedOperator: shopNo.toString());
               if (type != "quds") {

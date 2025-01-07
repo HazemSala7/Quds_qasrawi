@@ -254,6 +254,8 @@ class _SarfState extends State<Sarf> {
                         physics: NeverScrollableScrollPhysics(),
                         itemBuilder: (context, index) {
                           return CatchCard(
+                            printed: "0",
+                            uniqueID: "0",
                             cash: double.parse(
                                 Customers[index]['cash'].toString()),
                             chaks: double.parse(

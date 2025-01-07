@@ -190,7 +190,7 @@ class _OrdersState extends State<Orders> {
                               customer: Customers[index]['customer_id'] ?? "",
                               customer_name: " - ",
                               value: Customers[index]['f_value'] ?? "",
-                              printed: Customers[index]['printed'] ?? "1",
+                              printed: Customers[index]['printed'] ?? 1,
                               fatoraNumber: Customers[index]['fatora_no'] ?? 0,
                               notes: Customers[index]['notes'] ?? "",
                               fatora_id: type.toString() == "quds"
@@ -205,7 +205,7 @@ class _OrdersState extends State<Orders> {
                                       ['c_name'] ??
                                   "",
                               value: Customers[index]['f_value'] ?? "",
-                              printed: Customers[index]['printed'] ?? "1",
+                              printed: Customers[index]['printed'] ?? 1,
                               fatoraNumber: type.toString() == "quds"
                                   ? Customers[index]['id']
                                   : Customers[index]['fatora_no'] ?? "",

@@ -388,6 +388,8 @@ class _SettingsState extends State<Settings> {
                                       await dataDownloader
                                           .downloadAndSaveData();
                                     } catch (e) {
+                                      print("e");
+                                      print(e);
                                       Fluttertoast.showToast(
                                           msg: 'Failed to download data');
                                     } finally {
@@ -519,7 +521,7 @@ class _SettingsState extends State<Settings> {
                                   await prefs.setBool(
                                       'existed_qty', existed_qty);
                                 },
-                                name: "اظهار الكميه الموجوده",
+                                name: "اظهار الكمية الموجودة",
                               ),
                               Padding(
                                 padding: const EdgeInsets.only(top: 10),

@@ -333,7 +333,9 @@ class _CatchesState extends State<Catches> {
                           physics: NeverScrollableScrollPhysics(),
                           itemBuilder: (context, index) {
                             return CatchCard(
+                              uniqueID: Qadbs[index]['id'],
                               id: Qadbs[index]['customer_id'] ?? "0",
+                              printed: Qadbs[index]['printed'] ?? "1",
                               cash:
                                   double.parse(Qadbs[index]['cash'].toString()),
                               chaks:
