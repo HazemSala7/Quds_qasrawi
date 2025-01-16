@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:quds_yaghmour/Screens/kashf_hesab/kashf_card/kashf_card.dart';
+import 'package:quds_yaghmour/Screens/kashf_hesab/progress_dialog/progress_dialog.dart';
 import 'package:quds_yaghmour/Services/AppBar/appbar_back.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -77,41 +78,42 @@ class _KashfHesabState extends State<KashfHesab> {
                           ),
                         ),
                         InkWell(
-                            onTap: () async {
-                              try {
-                                showDialog(
-                                  context: context,
-                                  builder: (BuildContext context) {
-                                    return AlertDialog(
-                                      content: SizedBox(
-                                          height: 100,
-                                          width: 100,
-                                          child: Center(
-                                              child:
-                                                  CircularProgressIndicator())),
-                                    );
-                                  },
-                                );
-                                getAllStatments(false);
-                              } catch (e) {
-                                Fluttertoast.showToast(
-                                    msg:
-                                        "حدث خطأ ما , الرجاء المحاوله فيما بعد");
-                              }
-                            },
-                            child: Container(
-                                height: 40,
-                                width: 130,
-                                decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(10),
-                                    color: Main_Color),
-                                child: Center(
-                                    child: Text(
-                                  "طباعة",
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white),
-                                )))),
+                          onTap: () async {
+                            try {
+                              showDialog(
+                                context: context,
+                                builder: (BuildContext context) {
+                                  return ProgressDialog(); // Show the custom progress dialog
+                                },
+                              );
+
+                              // Simulating a task (you can replace this with your task)
+                              await Future.delayed(
+                                  Duration(seconds: 5)); // Simulate a task
+                              getAllStatments(false); // Your existing method
+                            } catch (e) {
+                              Fluttertoast.showToast(
+                                  msg: "حدث خطأ ما , الرجاء المحاوله فيما بعد");
+                            }
+                          },
+                          child: Container(
+                            height: 40,
+                            width: 130,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              color: Main_Color,
+                            ),
+                            child: Center(
+                              child: Text(
+                                "طباعة",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
                       ],
                     ),
                   ),

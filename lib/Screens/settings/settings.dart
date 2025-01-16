@@ -531,6 +531,27 @@ class _SettingsState extends State<Settings> {
                                   color: Colors.grey,
                                 ),
                               ),
+                              SettingsCard(
+                                status: deliveryDate,
+                                Status: () async {
+                                  setState(() {
+                                    deliveryDate = !deliveryDate;
+                                  });
+                                  SharedPreferences prefs =
+                                      await SharedPreferences.getInstance();
+                                  await prefs.setBool(
+                                      'deliveryDate', deliveryDate);
+                                },
+                                name: "اظهار تاريخ التسليم",
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Container(
+                                  width: double.infinity,
+                                  height: 1,
+                                  color: Colors.grey,
+                                ),
+                              ),
                             ],
                           ),
                         ),

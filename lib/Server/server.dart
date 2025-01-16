@@ -10,6 +10,7 @@ bool discount = false;
 bool notes = false;
 bool isOnline = true;
 bool existed_qty = false;
+bool deliveryDate = false;
 bool order_kashf_from_new_to_old = false;
 bool desc = false;
 bool JUST = false;

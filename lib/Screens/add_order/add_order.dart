@@ -285,6 +285,67 @@ class _AddOrderState extends State<AddOrder> {
                       ),
                     ),
                   ),
+                  Visibility(
+                    visible: deliveryDate,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(
+                              top: 20, right: 15, left: 15),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.start,
+                            children: [
+                              Text(
+                                "تاريخ التسليم",
+                                style: TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                              right: 15, left: 15, top: 5),
+                          child: Container(
+                            height: 50,
+                            width: double.infinity,
+                            child: TextField(
+                              controller: valueafterController,
+                              readOnly: true, // Prevent manual text input
+                              decoration: InputDecoration(
+                                focusedBorder: OutlineInputBorder(
+                                  borderSide: BorderSide(
+                                      color: Color(0xff34568B), width: 2.0),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderSide: BorderSide(
+                                      width: 2.0, color: Color(0xffD6D3D3)),
+                                ),
+                                hintText:
+                                    "تاريخ التسليم", // Delivery Date in Arabic
+                              ),
+                              onTap: () async {
+                                // Show Date Picker
+                                DateTime? selectedDate = await showDatePicker(
+                                  context: context,
+                                  initialDate: DateTime.now(),
+                                  firstDate: DateTime(2000),
+                                  lastDate: DateTime(2100),
+                                  locale: Locale(
+                                      'ar', ''), // Arabic locale (optional)
+                                );
+                                if (selectedDate != null) {
+                                  // Update the TextField with the selected date
+                                  valueafterController.text =
+                                      "${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}";
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   Padding(
                     padding:
                         const EdgeInsets.only(top: 20, right: 15, left: 15),
@@ -1339,6 +1400,8 @@ $invoiceHeader
     request.fields['f_discount'] =
         DiscountController.text == "" ? "0" : DiscountController.text;
     request.fields['store_id'] = store_id_order.toString();
+    request.fields['delivery_date'] =
+        deliveryDate.toString() == "" ? "" : deliveryDate.toString();
     request.fields['f_time'] = actualTime.toString();
     request.fields['note'] = NotesController.text;
     if (store_id_order == "") {
