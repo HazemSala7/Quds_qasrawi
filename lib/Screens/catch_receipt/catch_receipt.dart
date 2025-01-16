@@ -1299,8 +1299,6 @@ class _CatchReceiptState extends State<CatchReceipt> {
       var response = await request.send();
       response.stream.transform(utf8.decoder).listen((value) async {
         Map valueMap = json.decode(value);
-        print("valueMap");
-        print(valueMap);
         if (valueMap['message'].toString() ==
             'Catch Receipt created successfully') {
           if (senderName.toString() != "" || senderName!.isNotEmpty) {
@@ -1407,6 +1405,9 @@ class _CatchReceiptState extends State<CatchReceipt> {
               msg: "تم اضافة سند القبض بنجاح",
             );
             if (pdf.toString() == "nothing") {
+              var totalValue = parseValue(DiscountController.text) +
+                  parseValue(TOTAL.text) +
+                  parseValue(CashController.text);
               _printInvoice(
                   macAddress: macAddressPrinter.toString(),
                   invoiceHeader: invoiceHeader.toString(),
@@ -1419,8 +1420,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
                   discount: DiscountController.text == ""
                       ? "0"
                       : DiscountController.text,
-                  finalTotal:
-                      CashController.text == "" ? "0" : CashController.text,
+                  finalTotal: totalValue.toString(),
                   invoiceNumber: type.toString() == "quds"
                       ? valueMap["catch_reciept"]["id"].toString()
                       : valueMap["catch_reciept"]["qabd_id"].toString(),
@@ -2179,8 +2179,6 @@ String generateInvoiceZPL({
   required String cashTotal,
   required String finalTotal,
 }) {
-  print('printed');
-  print(printed);
   // final int baseHeight = 380; // Starting height of the items
   // final int rowHeight = 30; // Height for each row
   // final int footerHeight = 160; // Space for footer

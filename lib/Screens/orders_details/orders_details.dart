@@ -619,7 +619,13 @@ class _OrdersDetailsState extends State<OrdersDetails> {
     final int baseHeight = 510; // Starting height of the items
     final int rowHeight = 30; // Height for each row
     final int footerHeight = 160; // Space for footer
-    final int itemSectionHeight = items.length * rowHeight;
+    int punusCount = 0;
+    for (int i = 0; i < items.length; i++) {
+      if (int.parse(items[i].bonus.toString()) != 0) {
+        punusCount++;
+      }
+    }
+    final int itemSectionHeight = (items.length + punusCount) * rowHeight;
     final int paperHeight = baseHeight + itemSectionHeight + footerHeight;
 
     final StringBuffer zpl = StringBuffer();
@@ -688,7 +694,18 @@ $invoiceHeader
 ^FO110,$yPosition^A1N,28,28^FD$price^FS   // Aligned under 'السعر'
 ^FO10,$yPosition^A1N,28,28^FD$total^FS    // Aligned under 'المجموع'
     """);
-      yPosition += rowHeight; // Adjust yPosition for the next item row
+      yPosition += rowHeight;
+      if (int.parse(item.bonus.toString()) != 0 &&
+          item.bonus.toString() != "null") {
+        zpl.write("""
+^FO330,$yPosition^A1N,21,21^FD$name^FS   
+^FO210,$yPosition^A1N,28,28^FD${item.bonus.toString()}^FS 
+^FO110,$yPosition^A1N,28,28^FD0^FS   
+^FO10,$yPosition^A1N,28,28^FD0^FS    
+    """);
+
+        yPosition += rowHeight;
+      }
     }
 
     // Footer with Total, Discount, and Final Total
