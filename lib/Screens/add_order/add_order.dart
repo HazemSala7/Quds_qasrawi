@@ -310,7 +310,7 @@ class _AddOrderState extends State<AddOrder> {
                             height: 50,
                             width: double.infinity,
                             child: TextField(
-                              controller: valueafterController,
+                              controller: deliveryDateController,
                               readOnly: true, // Prevent manual text input
                               decoration: InputDecoration(
                                 focusedBorder: OutlineInputBorder(
@@ -336,7 +336,7 @@ class _AddOrderState extends State<AddOrder> {
                                 );
                                 if (selectedDate != null) {
                                   // Update the TextField with the selected date
-                                  valueafterController.text =
+                                  deliveryDateController.text =
                                       "${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}";
                                 }
                               },
@@ -1284,6 +1284,7 @@ $invoiceHeader
   TextEditingController discountPercentageController = TextEditingController();
   TextEditingController valueController = TextEditingController();
   TextEditingController valueafterController = TextEditingController();
+  TextEditingController deliveryDateController = TextEditingController();
   TextEditingController NotesController = TextEditingController();
   send(pdf) async {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
@@ -1400,8 +1401,9 @@ $invoiceHeader
     request.fields['f_discount'] =
         DiscountController.text == "" ? "0" : DiscountController.text;
     request.fields['store_id'] = store_id_order.toString();
-    request.fields['delivery_date'] =
-        deliveryDate.toString() == "" ? "" : deliveryDate.toString();
+    request.fields['delivery_date'] = deliveryDateController.toString() == ""
+        ? ""
+        : deliveryDateController.toString();
     request.fields['f_time'] = actualTime.toString();
     request.fields['note'] = NotesController.text;
     if (store_id_order == "") {
