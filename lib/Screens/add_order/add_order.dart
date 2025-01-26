@@ -1401,9 +1401,8 @@ $invoiceHeader
     request.fields['f_discount'] =
         DiscountController.text == "" ? "0" : DiscountController.text;
     request.fields['store_id'] = store_id_order.toString();
-    request.fields['delivery_date'] = deliveryDateController.toString() == ""
-        ? ""
-        : deliveryDateController.toString();
+    request.fields['delivery_date'] =
+        deliveryDateController.text == "" ? "" : deliveryDateController.text;
     request.fields['f_time'] = actualTime.toString();
     request.fields['note'] = NotesController.text;
     if (store_id_order == "") {
@@ -1647,39 +1646,27 @@ $invoiceHeader
     var formatterTime = DateFormat('kk:mm:ss');
     String actualDate = formatterDate.format(now);
     String actualTime = formatterTime.format(now);
+
     var arabicFont =
         pw.Font.ttf(await rootBundle.load("assets/fonts/Hacen_Tunisia.ttf"));
-    // var imagelogo = pw.MemoryImage(
-    //   (await rootBundle.load('assets/quds_logo.jpeg')).buffer.asUint8List(),
-    // );
+
     List<pw.Widget> widgets = [];
+
+    // Title Section
     final title = pw.Column(
       children: [
-        // pw.Directionality(
-        //     textDirection: pw.TextDirection.rtl,
-        //     child: pw.Text("شركه يغمور للتجاره",
-        //         style: pw.TextStyle(fontSize: 20))),
-        // pw.SizedBox(
-        //   height: 5,
-        // ),
-        // pw.Directionality(
-        //     textDirection: pw.TextDirection.rtl,
-        //     child: pw.Text("الخليل  - دوار المناره",
-        //         style: pw.TextStyle(fontSize: 20))),
-        // pw.SizedBox(
-        //   height: 5,
-        // ),
-        // pw.Directionality(
-        //     textDirection: pw.TextDirection.rtl,
-        //     child: pw.Text("0595324689", style: pw.TextStyle(fontSize: 20))),
-        // pw.SizedBox(
-        //   height: 5,
-        // ),
+        pw.Center(
+          child: pw.Directionality(
+            textDirection: pw.TextDirection.rtl,
+            child: pw.Text(
+              "طلبية مبيعات",
+              style: pw.TextStyle(fontSize: 20),
+            ),
+          ),
+        ),
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
           pw.Row(children: [
-            pw.Text(actualDate.toString(),
-                style:
-                    pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 17)),
+            pw.Text(actualDate.toString(), style: pw.TextStyle(fontSize: 17)),
             pw.SizedBox(width: 5),
             pw.Directionality(
                 textDirection: pw.TextDirection.rtl,
@@ -1700,176 +1687,281 @@ $invoiceHeader
               child:
                   pw.Text("أسم الزبون : ", style: pw.TextStyle(fontSize: 17))),
         ]),
-        pw.SizedBox(
-          height: 5,
-        ),
+        if (deliveryDate)
+          pw.Column(
+            children: [
+              pw.SizedBox(height: 5),
+              pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
+                pw.Directionality(
+                  textDirection: pw.TextDirection.rtl,
+                  child: pw.Text(deliveryDateController.text,
+                      style: pw.TextStyle(fontSize: 17)),
+                ),
+                pw.SizedBox(width: 5),
+                pw.Directionality(
+                    textDirection: pw.TextDirection.rtl,
+                    child: pw.Text("تاريخ الاستلام : ",
+                        style: pw.TextStyle(fontSize: 17))),
+              ]),
+            ],
+          )
       ],
     );
     widgets.add(title);
+
+    // Header Row
     final firstrow = pw.Container(
       height: 40,
       decoration: pw.BoxDecoration(
+        color: PdfColors.grey300, // Grey background for the header row
         border: pw.Border.all(color: PdfColors.grey400),
       ),
-      child: pw.Padding(
-        padding: const pw.EdgeInsets.only(right: 5, left: 5),
-        child: pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-          children: [
-            pw.Directionality(
-              textDirection: pw.TextDirection.rtl,
-              child: pw.Expanded(
-                flex: 1,
-                child: pw.Container(
-                  // decoration: pw.BoxDecoration(
-                  //   border: pw.Border.all(color: PdfColors.grey400),
-                  // ),
+      child: pw.Row(
+        children: [
+          pw.Expanded(
+            flex: 1,
+            child: pw.Container(
+              decoration: pw.BoxDecoration(
+                border: pw.Border(
+                  left:
+                      pw.BorderSide(color: PdfColors.grey400), // Vertical line
+                ),
+              ),
+              child: pw.Directionality(
+                textDirection: pw.TextDirection.rtl,
+                child: pw.Center(
+                  child: pw.Text(
+                    "المبلغ",
+                    style: pw.TextStyle(fontSize: 17),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (discountSetting)
+            pw.Expanded(
+              flex: 1,
+              child: pw.Container(
+                decoration: pw.BoxDecoration(
+                  border: pw.Border(
+                    left: pw.BorderSide(color: PdfColors.grey400),
+                  ),
+                ),
+                child: pw.Directionality(
+                  textDirection: pw.TextDirection.rtl,
                   child: pw.Center(
                     child: pw.Text(
-                      "المبلغ",
+                      "الخصم",
                       style: pw.TextStyle(fontSize: 17),
                     ),
                   ),
                 ),
               ),
             ),
-            pw.Directionality(
-              textDirection: pw.TextDirection.rtl,
-              child: pw.Expanded(
-                flex: 1,
-                child: pw.Container(
+          pw.Expanded(
+            flex: 1,
+            child: pw.Container(
+              decoration: pw.BoxDecoration(
+                border: pw.Border(
+                  left: pw.BorderSide(color: PdfColors.grey400),
+                ),
+              ),
+              child: pw.Directionality(
+                textDirection: pw.TextDirection.rtl,
+                child: pw.Center(
+                  child: pw.Text(
+                    "السعر",
+                    style: pw.TextStyle(fontSize: 17),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (ponus1)
+            pw.Expanded(
+              flex: 1,
+              child: pw.Container(
+                decoration: pw.BoxDecoration(
+                  border: pw.Border(
+                    left: pw.BorderSide(color: PdfColors.grey400),
+                  ),
+                ),
+                child: pw.Directionality(
+                  textDirection: pw.TextDirection.rtl,
                   child: pw.Center(
                     child: pw.Text(
-                      "السعر",
+                      "بونص",
                       style: pw.TextStyle(fontSize: 17),
                     ),
                   ),
                 ),
               ),
             ),
-            pw.Directionality(
-              textDirection: pw.TextDirection.rtl,
-              child: pw.Expanded(
-                flex: 1,
-                child: pw.Container(
-                  child: pw.Center(
-                    child: pw.Text(
-                      "الكمية",
-                      style: pw.TextStyle(fontSize: 17),
-                    ),
+          pw.Expanded(
+            flex: 1,
+            child: pw.Container(
+              decoration: pw.BoxDecoration(
+                border: pw.Border(
+                  left: pw.BorderSide(color: PdfColors.grey400),
+                ),
+              ),
+              child: pw.Directionality(
+                textDirection: pw.TextDirection.rtl,
+                child: pw.Center(
+                  child: pw.Text(
+                    "الكمية",
+                    style: pw.TextStyle(fontSize: 17),
                   ),
                 ),
               ),
             ),
-            pw.Directionality(
-              textDirection: pw.TextDirection.rtl,
-              child: pw.Expanded(
-                flex: 2,
-                child: pw.Container(
-                  child: pw.Center(
-                    child: pw.Text(
-                      "الصنف",
-                      style: pw.TextStyle(fontSize: 17),
-                    ),
+          ),
+          pw.Expanded(
+            flex: 2,
+            child: pw.Container(
+              decoration: pw.BoxDecoration(
+                border: pw.Border(
+                  left: pw.BorderSide(color: PdfColors.grey400),
+                ),
+              ),
+              child: pw.Directionality(
+                textDirection: pw.TextDirection.rtl,
+                child: pw.Center(
+                  child: pw.Text(
+                    "الصنف",
+                    style: pw.TextStyle(fontSize: 17),
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
     widgets.add(firstrow);
 
+    // ListView for Items
     final listview = pw.ListView.builder(
       itemCount: cartItems.length,
       itemBuilder: (context, index) {
-        CartItem item = cartItems[index];
+        var item = cartItems[index];
         double total = item.price * item.quantity;
+
         return pw.Container(
           height: 40,
           decoration: pw.BoxDecoration(
             border: pw.Border.all(color: PdfColors.grey400),
           ),
-          child: pw.Padding(
-            padding: const pw.EdgeInsets.only(right: 5, left: 5),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Directionality(
-                  textDirection: pw.TextDirection.rtl,
-                  child: pw.Expanded(
-                    flex: 1,
-                    child: pw.Container(
-                      child: pw.Center(
-                        child: pw.Text(
-                          "${total.toString()}",
-                          style: pw.TextStyle(
-                            fontWeight: pw.FontWeight.bold,
-                            fontSize: 17,
-                          ),
-                        ),
+          child: pw.Row(
+            children: [
+              pw.Expanded(
+                flex: 1,
+                child: pw.Container(
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border(
+                      left: pw.BorderSide(color: PdfColors.grey400),
+                    ),
+                  ),
+                  child: pw.Center(
+                    child: pw.Text(
+                      "${total.toString()}",
+                      style: pw.TextStyle(fontSize: 17),
+                    ),
+                  ),
+                ),
+              ),
+              if (discountSetting)
+                pw.Expanded(
+                  flex: 1,
+                  child: pw.Container(
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border(
+                        left: pw.BorderSide(color: PdfColors.grey400),
+                      ),
+                    ),
+                    child: pw.Center(
+                      child: pw.Text(
+                        "${item.discount}",
+                        style: pw.TextStyle(fontSize: 17),
                       ),
                     ),
                   ),
                 ),
-                pw.Directionality(
-                  textDirection: pw.TextDirection.rtl,
-                  child: pw.Expanded(
-                    flex: 1,
-                    child: pw.Container(
-                      child: pw.Center(
-                        child: pw.Text(
-                          "${item.price}",
-                          style: pw.TextStyle(
-                            fontWeight: pw.FontWeight.bold,
-                            fontSize: 17,
-                          ),
-                        ),
+              pw.Expanded(
+                flex: 1,
+                child: pw.Container(
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border(
+                      left: pw.BorderSide(color: PdfColors.grey400),
+                    ),
+                  ),
+                  child: pw.Center(
+                    child: pw.Text(
+                      "${item.price}",
+                      style: pw.TextStyle(fontSize: 17),
+                    ),
+                  ),
+                ),
+              ),
+              if (ponus1)
+                pw.Expanded(
+                  flex: 1,
+                  child: pw.Container(
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border(
+                        left: pw.BorderSide(color: PdfColors.grey400),
+                      ),
+                    ),
+                    child: pw.Center(
+                      child: pw.Text(
+                        "${item.ponus1}",
+                        style: pw.TextStyle(fontSize: 17),
                       ),
                     ),
                   ),
                 ),
-                pw.Directionality(
-                  textDirection: pw.TextDirection.rtl,
-                  child: pw.Expanded(
-                    flex: 1,
-                    child: pw.Container(
-                      child: pw.Center(
-                        child: pw.Text(
-                          "${item.quantity}",
-                          style: pw.TextStyle(
-                            fontSize: 17,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
+              pw.Expanded(
+                flex: 1,
+                child: pw.Container(
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border(
+                      left: pw.BorderSide(color: PdfColors.grey400),
+                    ),
+                  ),
+                  child: pw.Center(
+                    child: pw.Text(
+                      "${item.quantity}",
+                      style: pw.TextStyle(fontSize: 17),
+                    ),
+                  ),
+                ),
+              ),
+              pw.Expanded(
+                flex: 2,
+                child: pw.Container(
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border(
+                      left: pw.BorderSide(color: PdfColors.grey400),
+                    ),
+                  ),
+                  child: pw.Directionality(
+                    textDirection: pw.TextDirection.rtl,
+                    child: pw.Center(
+                      child: pw.Text(
+                        "${item.name}",
+                        style: pw.TextStyle(fontSize: 17),
                       ),
                     ),
                   ),
                 ),
-                pw.Directionality(
-                  textDirection: pw.TextDirection.rtl,
-                  child: pw.Expanded(
-                    flex: 2,
-                    child: pw.Container(
-                      child: pw.Center(
-                        child: pw.Text(
-                          "${item.name}",
-                          style: pw.TextStyle(
-                            fontSize: 17,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
     );
     widgets.add(listview);
+
     final total =
         pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
       pw.SizedBox(height: 10),
@@ -1884,7 +1976,7 @@ $invoiceHeader
       ]),
       pw.SizedBox(height: 10),
       pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
-        pw.Text(DiscountController.text,
+        pw.Text(DiscountController.text == "" ? "0" : DiscountController.text,
             style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 17)),
         pw.SizedBox(width: 5),
         pw.Directionality(
@@ -1893,7 +1985,10 @@ $invoiceHeader
       ]),
       pw.SizedBox(height: 10),
       pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
-        pw.Text(valueController.text,
+        pw.Text(
+            valueafterController.text == ""
+                ? widget.total.toString()
+                : valueafterController.text,
             style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 17)),
         pw.SizedBox(width: 5),
         pw.Directionality(
@@ -1903,6 +1998,8 @@ $invoiceHeader
       ]),
     ]);
     widgets.add(total);
+
+    // PDF Document Creation
     final pdf = pw.Document();
     pdf.addPage(
       pw.MultiPage(
@@ -1910,8 +2007,7 @@ $invoiceHeader
           base: arabicFont,
         ),
         pageFormat: PdfPageFormat.a4,
-
-        build: (context) => widgets, //here goes the widgets list
+        build: (context) => widgets,
       ),
     );
     Printing.layoutPdf(

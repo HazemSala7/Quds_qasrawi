@@ -304,7 +304,7 @@ class _ShowOrderState extends State<ShowOrder> {
                 ),
               ),
               Visibility(
-                visible: discount,
+                visible: discountSetting,
                 child: TextField(
                   controller: discontController,
                   decoration: InputDecoration(labelText: 'الخصم'),

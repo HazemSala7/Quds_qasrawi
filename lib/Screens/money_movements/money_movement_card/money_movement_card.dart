@@ -110,6 +110,8 @@ class _MoneyMovementCardState extends State<MoneyMovementCard> {
                                   builder: (context) => OrdersDetails(
                                         fatoraNumber: 0,
                                         printed: "1",
+                                        deliveryDate: "",
+                                        orderDiscount: "0",
                                         customer_id: "",
                                         customer_name: "",
                                         order_total: 0.0,

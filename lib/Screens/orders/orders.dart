@@ -1,13 +1,16 @@
 import 'dart:convert';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:quds_yaghmour/Screens/orders_details/orders_details.dart';
 import 'package:quds_yaghmour/Server/domains/domains.dart';
 import 'package:quds_yaghmour/Server/server.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import '../../Services/AppBar/appbar_back.dart';
 import '../../Services/Drawer/drawer.dart';
 
@@ -19,222 +22,18 @@ class Orders extends StatefulWidget {
 }
 
 class _OrdersState extends State<Orders> {
-  @override
   final GlobalKey<ScaffoldState> _scaffoldState = GlobalKey();
-  bool search = false;
-  String type = "";
-  Widget build(BuildContext context) {
-    return Container(
-      color: Main_Color,
-      child: SafeArea(
-          child: Scaffold(
-        key: _scaffoldState,
-        drawer: DrawerMain(),
-        appBar: PreferredSize(
-            child: AppBarBack(
-              title: type.toString() == "quds" ? "الطلبيات" : "الفواتير",
-            ),
-            preferredSize: Size.fromHeight(50)),
-        body: SingleChildScrollView(
-            child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 25, left: 25, top: 25),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  Expanded(
-                    flex: 1,
-                    child: Container(
-                      height: 50,
-                      width: double.infinity,
-                      child: TextField(
-                        onTap: setStart,
-                        controller: start_date,
-                        readOnly: true,
-                        textInputAction: TextInputAction.done,
-                        textAlign: TextAlign.center,
-                        obscureText: false,
-                        decoration: InputDecoration(
-                          hintText: 'من تاريخ',
-                          hintStyle: TextStyle(
-                              fontWeight: FontWeight.w400, fontSize: 14),
-                          focusedBorder: OutlineInputBorder(
-                            borderSide:
-                                BorderSide(color: Main_Color, width: 2.0),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderSide: BorderSide(
-                                width: 2.0, color: Color(0xffD6D3D3)),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 20,
-                  ),
-                  Expanded(
-                    flex: 1,
-                    child: Container(
-                      height: 50,
-                      width: double.infinity,
-                      child: TextField(
-                        textInputAction: TextInputAction.done,
-                        textAlign: TextAlign.center,
-                        onTap: setEnd,
-                        controller: end_date,
-                        readOnly: true,
-                        obscureText: false,
-                        decoration: InputDecoration(
-                          hintText: 'الى تاريخ',
-                          hintStyle: TextStyle(
-                              fontWeight: FontWeight.w400, fontSize: 14),
-                          focusedBorder: OutlineInputBorder(
-                            borderSide:
-                                BorderSide(color: Main_Color, width: 2.0),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderSide: BorderSide(
-                                width: 2.0, color: Color(0xffD6D3D3)),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 15, left: 10, right: 10),
-              child: Container(
-                width: double.infinity,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.grey.withOpacity(0.2),
-                      spreadRadius: 7,
-                      blurRadius: 5,
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                        flex: 1,
-                        child: Center(
-                            child: Text(
-                          "رقم الزبون",
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ))),
-                    Expanded(
-                        flex: 2,
-                        child: Center(
-                            child: Text(
-                          "أسم الزبون",
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ))),
-                    Expanded(
-                        flex: 1,
-                        child: Center(
-                            child: Text(
-                          "القيمه",
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ))),
-                    Expanded(
-                        flex: 1,
-                        child: Center(
-                            child: Text(
-                          "ملاحظات",
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ))),
-                    Expanded(
-                        flex: 1,
-                        child: Center(
-                            child: Text(
-                          "التاريخ",
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ))),
-                  ],
-                ),
-              ),
-            ),
-            FutureBuilder(
-              future: start_date.text != "" ? filterOrders() : getOrders(),
-              builder: (BuildContext context, AsyncSnapshot snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return Container(
-                    width: double.infinity,
-                    height: MediaQuery.of(context).size.height * 0.4,
-                    child: SpinKitPulse(
-                      color: Main_Color,
-                      size: 60,
-                    ),
-                  );
-                } else {
-                  if (snapshot.data != null) {
-                    var Customers = snapshot.data["orders"];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
-                        scrollDirection: Axis.vertical,
-                        itemCount: Customers.length,
-                        itemBuilder: (BuildContext context, int index) {
-                          if (Customers[index]["customer"].length == 0) {
-                            return order_card(
-                              customer: Customers[index]['customer_id'] ?? "",
-                              customer_name: " - ",
-                              value: Customers[index]['f_value'] ?? "",
-                              printed: Customers[index]['printed'] ?? 1,
-                              fatoraNumber: Customers[index]['fatora_no'] ?? 0,
-                              notes: Customers[index]['notes'] ?? "",
-                              fatora_id: type.toString() == "quds"
-                                  ? Customers[index]['id']
-                                  : Customers[index]['id'] ?? 1,
-                              date: Customers[index]['f_date'] ?? "",
-                            );
-                          } else {
-                            return order_card(
-                              customer: Customers[index]['customer_id'] ?? "",
-                              customer_name: Customers[index]['customer'][0]
-                                      ['c_name'] ??
-                                  "",
-                              value: Customers[index]['f_value'] ?? "",
-                              printed: Customers[index]['printed'] ?? 1,
-                              fatoraNumber: type.toString() == "quds"
-                                  ? Customers[index]['id']
-                                  : Customers[index]['fatora_no'] ?? "",
-                              notes: Customers[index]['notes'] ?? "",
-                              fatora_id: Customers[index]['id'] ?? 1,
-                              date: Customers[index]['f_date'] ?? "",
-                            );
-                          }
-                        },
-                      ),
-                    );
-                  } else {
-                    return Center(
-                        child: SizedBox(
-                            height: 40,
-                            width: 40,
-                            child: CircularProgressIndicator()));
-                  }
-                }
-              },
-            ),
-          ],
-        )),
-      )),
-    );
-  }
-
   TextEditingController start_date = TextEditingController();
   TextEditingController end_date = TextEditingController();
+  bool search = false;
+  String type = "";
+
+  @override
+  void initState() {
+    super.initState();
+    setControllers();
+  }
+
   setControllers() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? _type = prefs.getString('type') ?? "quds";
@@ -248,150 +47,522 @@ class _OrdersState extends State<Orders> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    setControllers();
+  Widget build(BuildContext context) {
+    return Container(
+      color: Main_Color,
+      child: SafeArea(
+        child: Scaffold(
+          key: _scaffoldState,
+          drawer: DrawerMain(),
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(50),
+            child: AppBarBack(
+              title: type == "quds" ? "الطلبيات" : "الفواتير",
+            ),
+          ),
+          body: Column(
+            children: [
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () async {
+                        var orders = start_date.text.isNotEmpty
+                            ? await filterOrders()
+                            : await getOrders();
+                        if (orders != null && orders["orders"] != null) {
+                          await pdfOrders(orders["orders"]);
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text("لا توجد طلبات لإنشاء ملف PDF")),
+                          );
+                        }
+                      },
+                      icon: Icon(
+                        Icons.picture_as_pdf,
+                        color: Colors.white,
+                      ),
+                      label: Text(
+                        "إنشاء ملف PDF",
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Main_Color,
+                        padding:
+                            EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        onTap: setStart,
+                        controller: start_date,
+                        readOnly: true,
+                        textAlign: TextAlign.center,
+                        decoration: InputDecoration(
+                          hintText: 'من تاريخ',
+                          hintStyle: const TextStyle(
+                              fontWeight: FontWeight.w500, fontSize: 16),
+                          filled: true,
+                          fillColor: Colors.white,
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                                color: Color(0xffD6D3D3), width: 1.5),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide:
+                                BorderSide(color: Main_Color, width: 1.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 15),
+                    Expanded(
+                      child: TextField(
+                        onTap: setEnd,
+                        controller: end_date,
+                        readOnly: true,
+                        textAlign: TextAlign.center,
+                        decoration: InputDecoration(
+                          hintText: 'الى تاريخ',
+                          hintStyle: const TextStyle(
+                              fontWeight: FontWeight.w500, fontSize: 16),
+                          filled: true,
+                          fillColor: Colors.white,
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                                color: Color(0xffD6D3D3), width: 1.5),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide:
+                                BorderSide(color: Main_Color, width: 1.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.grey.withOpacity(0.3),
+                        spreadRadius: 2,
+                        blurRadius: 5,
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      _buildHeaderCell("رقم الزبون"),
+                      _buildHeaderCell("أسم الزبون"),
+                      _buildHeaderCell("القيمه"),
+                      _buildHeaderCell("التاريخ"),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      FutureBuilder(
+                        future: start_date.text.isNotEmpty
+                            ? filterOrders()
+                            : getOrders(),
+                        builder:
+                            (BuildContext context, AsyncSnapshot snapshot) {
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return Container(
+                              alignment: Alignment.center,
+                              height: MediaQuery.of(context).size.height * 0.4,
+                              child: SpinKitPulse(
+                                color: Main_Color,
+                                size: 50,
+                              ),
+                            );
+                          } else if (snapshot.hasData &&
+                              snapshot.data != null) {
+                            var orders = snapshot.data["orders"];
+                            return ListView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: const EdgeInsets.all(20),
+                              itemCount: orders.length,
+                              itemBuilder: (context, index) {
+                                var order = orders[index];
+                                return order_card(
+                                  customer: order["customer_id"] ?? "",
+                                  customer_name:
+                                      order["customer"][0]["c_name"] ?? " - ",
+                                  value: order["f_value"] ?? "",
+                                  fatora_id: order["id"] ?? 1,
+                                  date: order["f_date"] ?? "",
+                                  deliveryDate: order["delivery_date"] ?? "",
+                                  orderDiscount: order["f_discount"].toString(),
+                                );
+                              },
+                            );
+                          } else {
+                            return Center(
+                              child: Text(
+                                "لا توجد بيانات لعرضها",
+                                style: TextStyle(
+                                    color: Colors.grey.shade700, fontSize: 16),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
-  setStart() async {
-    DateTime? pickedDate = await showDatePicker(
-        context: context,
-        initialDate: DateTime.now(),
-        firstDate: DateTime(
-            2000), //DateTime.now() - not to allow to choose before today.
-        lastDate: DateTime(2101));
-
-    if (pickedDate != null) {
-      // print(pickedDate); //pickedDate output format => 2021-03-10 00:00:00.000
-      String formattedDate = DateFormat('yyyy-MM-dd').format(pickedDate);
-      // print(
-      //     formattedDate); //formatted date output using intl package =>  2021-03-16
-      //you can implement different kind of Date Format here according to your requirement
-
-      setState(() {
-        start_date.text = formattedDate; //set output date to TextField value.
-      });
-    } else {
-      // print("Date is not selected");
-    }
+  Widget _buildHeaderCell(String text) {
+    return Expanded(
+      child: Center(
+        child: Text(
+          text,
+          style: const TextStyle(
+              fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black54),
+        ),
+      ),
+    );
   }
 
-  setEnd() async {
-    DateTime? pickedDate = await showDatePicker(
-        context: context,
-        initialDate: DateTime.now(),
-        firstDate: DateTime(
-            2000), //DateTime.now() - not to allow to choose before today.
-        lastDate: DateTime(2101));
-
-    if (pickedDate != null) {
-      // print(pickedDate); //pickedDate output format => 2021-03-10 00:00:00.000
-      String formattedDate = DateFormat('yyyy-MM-dd').format(pickedDate);
-      // print(
-      //     formattedDate); //formatted date output using intl package =>  2021-03-16
-      //you can implement different kind of Date Format here according to your requirement
-
-      setState(() {
-        end_date.text = formattedDate; //set output date to TextField value.
-      });
-    } else {
-      // print("Date is not selected");
-    }
-  }
-
-  getOrders() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? token = prefs.getString('access_token');
-    int? company_id = prefs.getInt('company_id');
-    int? salesman_id = prefs.getInt('salesman_id');
-    String? type = prefs.getString('type');
-    var headers = {
-      'Authorization': 'Bearer $token',
-      'ContentType': 'application/json'
-    };
-    var url = type == "quds"
-        ? '${AppLink.orders}/$company_id/$salesman_id'
-        : '${AppLink.ordersVansale}/$company_id/$salesman_id';
-    var response = await http.get(Uri.parse(url), headers: headers);
-    var res = jsonDecode(response.body);
-    return res;
-  }
-
-  filterOrders() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? token = prefs.getString('access_token');
-    String? type = prefs.getString('type');
-    int? company_id = prefs.getInt('company_id');
-    int? salesman_id = prefs.getInt('salesman_id');
-    var headers = {
-      'Authorization': 'Bearer $token',
-      'ContentType': 'application/json'
-    };
-    var url = type == "quds"
-        ? 'https://yaghm.com/admin/api/filter_orders/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}'
-        : '${AppLink.ordersFilterVansale}/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}';
-    var response = await http.get(Uri.parse(url), headers: headers);
-    var res = jsonDecode(response.body);
-    return res;
-  }
-
-  Widget order_card(
-      {String date = "",
-      String value = "",
-      int printed = 1,
-      int fatora_id = 0,
-      int fatoraNumber = 0,
-      String customer = "",
-      String customer_name = "",
-      String notes = ""}) {
+  Widget order_card({
+    String date = "",
+    String value = "",
+    int fatora_id = 0,
+    String customer = "",
+    String customer_name = "",
+    String deliveryDate = "",
+    String orderDiscount = "",
+  }) {
     return Padding(
-      padding: const EdgeInsets.only(top: 15, left: 10, right: 10),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: InkWell(
         onTap: () {
           Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => OrdersDetails(
-                        printed: printed.toString(),
-                        customer_id: customer,
-                        customer_name: customer_name,
-                        order_total: double.parse(value.toString()),
-                        f_code: "1",
-                        id: fatora_id,
-                        fatoraNumber: fatoraNumber,
-                      )));
+            context,
+            MaterialPageRoute(
+              builder: (context) => OrdersDetails(
+                printed: "1",
+                orderDiscount: orderDiscount,
+                customer_id: customer,
+                deliveryDate: deliveryDate.toString(),
+                customer_name: customer_name,
+                order_total: double.parse(value),
+                f_code: "1",
+                id: fatora_id,
+                fatoraNumber: 0,
+              ),
+            ),
+          );
         },
         child: Container(
-          width: double.infinity,
-          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          height: 70,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
             color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.2),
-                spreadRadius: 7,
+                color: Colors.grey.withOpacity(0.3),
+                spreadRadius: 2,
                 blurRadius: 5,
               ),
             ],
           ),
           child: Row(
             children: [
-              Expanded(flex: 1, child: Center(child: Text(customer))),
-              Expanded(
-                  flex: 2,
-                  child: Center(
-                      child: Text(
-                    customer_name,
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ))),
-              Expanded(flex: 1, child: Center(child: Text("₪$value"))),
-              Expanded(flex: 1, child: Center(child: Text(notes))),
-              Expanded(flex: 1, child: Center(child: Text(date))),
+              _buildOrderCell(customer),
+              _buildOrderCell(customer_name, isBold: true),
+              _buildOrderCell("₪$value"),
+              _buildOrderCell(date),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Widget _buildOrderCell(String text, {bool isBold = false}) {
+    return Expanded(
+      child: Center(
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+            color: Colors.black87,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+
+  Future<void> pdfOrders(List<dynamic> orders) async {
+    var arabicFont =
+        pw.Font.ttf(await rootBundle.load("assets/fonts/Hacen_Tunisia.ttf"));
+    final pdf = pw.Document();
+
+    List<pw.Widget> widgets = [];
+
+    // Add title and header details
+    final title = pw.Column(
+      children: [
+        pw.Text(
+          "قائمة الطلبات",
+          textDirection: pw.TextDirection.rtl,
+          style: pw.TextStyle(fontSize: 20),
+        ),
+        pw.SizedBox(height: 10),
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
+          pw.Text(
+            DateFormat('yyyy-MM-dd').format(DateTime.now()),
+            style: pw.TextStyle(fontSize: 14),
+          ),
+          pw.SizedBox(width: 5),
+          pw.Text(
+            "التاريخ: ",
+            textDirection: pw.TextDirection.rtl,
+            style: pw.TextStyle(fontSize: 14),
+          ),
+        ]),
+        pw.SizedBox(height: 10),
+      ],
+    );
+    widgets.add(title);
+
+    // Add table header
+    final headerRow = pw.Container(
+      height: 40,
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey400),
+      ),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Expanded(
+            child: pw.Center(
+              child: pw.Text(
+                "التاريخ",
+                textDirection: pw.TextDirection.rtl,
+                style: pw.TextStyle(fontSize: 14),
+              ),
+            ),
+          ),
+          if (deliveryDate)
+            pw.Expanded(
+              child: pw.Center(
+                child: pw.Text(
+                  "تاريخ الاستلام",
+                  textDirection: pw.TextDirection.rtl,
+                  style: pw.TextStyle(fontSize: 14),
+                ),
+              ),
+            ),
+          pw.Expanded(
+            child: pw.Center(
+              child: pw.Text(
+                "القيمة",
+                textDirection: pw.TextDirection.rtl,
+                style: pw.TextStyle(fontSize: 14),
+              ),
+            ),
+          ),
+          pw.Expanded(
+            child: pw.Center(
+              child: pw.Text(
+                "اسم الزبون",
+                textDirection: pw.TextDirection.rtl,
+                style: pw.TextStyle(fontSize: 14),
+              ),
+            ),
+          ),
+          pw.Expanded(
+            child: pw.Center(
+              child: pw.Text(
+                "رقم الزبون",
+                textDirection: pw.TextDirection.rtl,
+                style: pw.TextStyle(fontSize: 14),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    widgets.add(headerRow);
+
+    // Add order rows
+    for (var order in orders) {
+      final orderRow = pw.Container(
+        height: 40,
+        decoration: pw.BoxDecoration(
+          border: pw.Border.all(color: PdfColors.grey400),
+        ),
+        child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Expanded(
+              child: pw.Center(
+                child: pw.Text(
+                  order["f_date"] ?? "",
+                  textDirection: pw.TextDirection.rtl,
+                  style: pw.TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+            if (deliveryDate)
+              pw.Expanded(
+                child: pw.Center(
+                  child: pw.Text(
+                    order["delivery_date"] ?? "",
+                    textDirection: pw.TextDirection.rtl,
+                    style: pw.TextStyle(fontSize: 14),
+                  ),
+                ),
+              ),
+            pw.Expanded(
+              child: pw.Center(
+                child: pw.Text(
+                  "${order["f_value"]?.toString() ?? ""}",
+                  textDirection: pw.TextDirection.rtl,
+                  style: pw.TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+            pw.Expanded(
+              child: pw.Center(
+                child: pw.Text(
+                  order["customer"][0]["c_name"] ?? " - ",
+                  textDirection: pw.TextDirection.rtl,
+                  style: pw.TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+            pw.Expanded(
+              child: pw.Center(
+                child: pw.Text(
+                  order["customer_id"]?.toString() ?? "",
+                  textDirection: pw.TextDirection.rtl,
+                  style: pw.TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      widgets.add(orderRow);
+    }
+
+    final pdfPage = pw.MultiPage(
+      theme: pw.ThemeData.withFont(base: arabicFont),
+      pageFormat: PdfPageFormat.a4,
+      build: (context) => widgets,
+    );
+
+    pdf.addPage(pdfPage);
+
+    // Display the PDF
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async => pdf.save(),
+    );
+  }
+
+  Future<dynamic> getOrders() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? token = prefs.getString('access_token');
+    int? company_id = prefs.getInt('company_id');
+    int? salesman_id = prefs.getInt('salesman_id');
+    String? type = prefs.getString('type');
+    var headers = {
+      'Authorization': 'Bearer $token',
+      'ContentType': 'application/json',
+    };
+    var url = type == "quds"
+        ? '${AppLink.orders}/$company_id/$salesman_id'
+        : '${AppLink.ordersVansale}/$company_id/$salesman_id';
+    var response = await http.get(Uri.parse(url), headers: headers);
+    return jsonDecode(response.body);
+  }
+
+  Future<dynamic> filterOrders() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? token = prefs.getString('access_token');
+    String? type = prefs.getString('type');
+    int? company_id = prefs.getInt('company_id');
+    int? salesman_id = prefs.getInt('salesman_id');
+    var headers = {
+      'Authorization': 'Bearer $token',
+      'ContentType': 'application/json',
+    };
+    var url = type == "quds"
+        ? 'https://yaghm.com/admin/api/filter_orders/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}'
+        : '${AppLink.ordersFilterVansale}/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}';
+    var response = await http.get(Uri.parse(url), headers: headers);
+    return jsonDecode(response.body);
+  }
+
+  setStart() async {
+    DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2101),
+    );
+    if (pickedDate != null) {
+      String formattedDate = DateFormat('yyyy-MM-dd').format(pickedDate);
+      setState(() {
+        start_date.text = formattedDate;
+      });
+    }
+  }
+
+  setEnd() async {
+    DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2101),
+    );
+    if (pickedDate != null) {
+      String formattedDate = DateFormat('yyyy-MM-dd').format(pickedDate);
+      setState(() {
+        end_date.text = formattedDate;
+      });
+    }
   }
 }

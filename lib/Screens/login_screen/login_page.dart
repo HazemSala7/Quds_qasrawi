@@ -116,6 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
       String? deviceId = await _getId();
       var response = await http.post(Uri.parse(AppLink.login), body: {
         "name": idController.text,
+        "version": "23/01/2025",
         "device_id": deviceId,
         "password": passwordController.text,
       });

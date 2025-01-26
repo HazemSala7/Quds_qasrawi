@@ -97,7 +97,9 @@ class _KashfCardState extends State<KashfCard> {
                                   builder: (context) => OrdersDetails(
                                         printed: "0",
                                         customer_id: "",
+                                        orderDiscount: "0",
                                         fatoraNumber: 0,
+                                        deliveryDate: "",
                                         customer_name: "",
                                         order_total: 0.0,
                                         f_code: "2",

@@ -471,14 +471,15 @@ class _SettingsState extends State<Settings> {
                                 ),
                               ),
                               SettingsCard(
-                                status: discount,
+                                status: discountSetting,
                                 Status: () async {
                                   setState(() {
-                                    discount = !discount;
+                                    discountSetting = !discountSetting;
                                   });
                                   SharedPreferences prefs =
                                       await SharedPreferences.getInstance();
-                                  await prefs.setBool('discount', discount);
+                                  await prefs.setBool(
+                                      'discount', discountSetting);
                                 },
                                 name: "اظهار الخصم",
                               ),

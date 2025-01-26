@@ -513,7 +513,7 @@ class _AddProductState extends State<AddProduct> {
                     ),
                   ),
                   Visibility(
-                    visible: discount,
+                    visible: discountSetting,
                     child: Padding(
                       padding:
                           const EdgeInsets.only(top: 20, right: 15, left: 15),
@@ -530,7 +530,7 @@ class _AddProductState extends State<AddProduct> {
                     ),
                   ),
                   Visibility(
-                    visible: discount,
+                    visible: discountSetting,
                     child: Padding(
                       padding:
                           const EdgeInsets.only(right: 15, left: 15, top: 5),

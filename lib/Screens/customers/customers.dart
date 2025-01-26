@@ -122,9 +122,9 @@ class _CustomersState extends State<Customers> {
                           child: InkWell(
                             onTap: () {
                               var customer = widget.CustomersArray.firstWhere(
-                                (customer) => customer['id']
-                                    .toString()
-                                    .contains(qrCodeController.text),
+                                (customer) =>
+                                    customer['id'].toString() ==
+                                    qrCodeController.text,
                                 orElse: () => null,
                               );
 
@@ -292,7 +292,17 @@ class _CustomersState extends State<Customers> {
     bool? _order_kashf_from_new_to_old =
         prefs.getBool('order_kashf_from_new_to_old');
     String? store_id_new = prefs.getString('store_id');
+    bool? testDeliveryDate = prefs.getBool('deliveryDate');
     filteredCustomers = widget.CustomersArray;
+    if (testDeliveryDate == true) {
+      setState(() {
+        deliveryDate = true;
+      });
+    } else {
+      setState(() {
+        deliveryDate = false;
+      });
+    }
     if (store_id_new == null) {
       setState(() {
         store_id = "";
@@ -341,22 +351,13 @@ class _CustomersState extends State<Customers> {
     }
     if (test_discount == true) {
       setState(() {
-        discount = true;
+        discountSetting = true;
       });
     } else {
       setState(() {
-        discount = false;
+        discountSetting = false;
       });
     }
-    // if (test_notes == true) {
-    //   setState(() {
-    //     notes = true;
-    //   });
-    // } else {
-    //   setState(() {
-    //     notes = false;
-    //   });
-    // }
     if (test_existed_qty == true) {
       setState(() {
         existed_qty = true;

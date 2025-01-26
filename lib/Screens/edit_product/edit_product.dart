@@ -399,7 +399,7 @@ class _EditProductState extends State<EditProduct> {
                     ),
                   ),
                   Visibility(
-                    visible: discount,
+                    visible: discountSetting,
                     child: Padding(
                       padding:
                           const EdgeInsets.only(top: 20, right: 15, left: 15),
@@ -416,7 +416,7 @@ class _EditProductState extends State<EditProduct> {
                     ),
                   ),
                   Visibility(
-                    visible: discount,
+                    visible: discountSetting,
                     child: Padding(
                       padding:
                           const EdgeInsets.only(right: 15, left: 15, top: 5),
