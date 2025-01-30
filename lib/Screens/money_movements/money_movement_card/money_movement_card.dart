@@ -116,6 +116,7 @@ class _MoneyMovementCardState extends State<MoneyMovementCard> {
                                         customer_name: "",
                                         order_total: 0.0,
                                         f_code: "2",
+                                        orderNotes: "",
                                         id: widget.action_id,
                                       )))
                           : print("");

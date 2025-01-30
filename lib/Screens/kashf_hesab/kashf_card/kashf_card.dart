@@ -99,6 +99,7 @@ class _KashfCardState extends State<KashfCard> {
                                         customer_id: "",
                                         orderDiscount: "0",
                                         fatoraNumber: 0,
+                                        orderNotes: "",
                                         deliveryDate: "",
                                         customer_name: "",
                                         order_total: 0.0,

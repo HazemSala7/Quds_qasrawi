@@ -221,6 +221,7 @@ class _OrdersState extends State<Orders> {
                                   value: order["f_value"] ?? "",
                                   fatora_id: order["id"] ?? 1,
                                   date: order["f_date"] ?? "",
+                                  orderNotes: order["notes"] ?? "",
                                   deliveryDate: order["delivery_date"] ?? "",
                                   orderDiscount: order["f_discount"].toString(),
                                 );
@@ -263,6 +264,7 @@ class _OrdersState extends State<Orders> {
   Widget order_card({
     String date = "",
     String value = "",
+    String orderNotes = "",
     int fatora_id = 0,
     String customer = "",
     String customer_name = "",
@@ -279,6 +281,7 @@ class _OrdersState extends State<Orders> {
               builder: (context) => OrdersDetails(
                 printed: "1",
                 orderDiscount: orderDiscount,
+                orderNotes: orderNotes,
                 customer_id: customer,
                 deliveryDate: deliveryDate.toString(),
                 customer_name: customer_name,

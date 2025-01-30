@@ -368,10 +368,12 @@ class _ShowOrderState extends State<ShowOrder> {
                 } else {
                   double price = double.parse(priceController.text);
                   double quantity = double.parse(qtyController.text);
+                  double discount = double.parse(discontController.text);
                   int ponus1filnal = int.parse(ponus1Controller.text);
                   // Call the updateCartItem function in CartProvider
                   cartProvider.updateCartItem(
                     item.copyWith(
+                      discount: discount,
                       name: nameController.text,
                       price: price,
                       quantity: quantity,

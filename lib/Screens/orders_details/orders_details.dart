@@ -22,13 +22,19 @@ import '../../Services/Drawer/drawer.dart';
 
 class OrdersDetails extends StatefulWidget {
   final id, f_code, fatoraNumber;
-  final String customer_id, customer_name, printed, deliveryDate, orderDiscount;
+  final String customer_id,
+      orderNotes,
+      customer_name,
+      printed,
+      deliveryDate,
+      orderDiscount;
   final double order_total;
 
   OrdersDetails({
     Key? key,
     this.id,
     required this.deliveryDate,
+    required this.orderNotes,
     required this.orderDiscount,
     required this.printed,
     required this.f_code,
@@ -919,7 +925,7 @@ $invoiceHeader
           pw.Directionality(
               textDirection: pw.TextDirection.rtl,
               child:
-                  pw.Text("أسم الزبون : ", style: pw.TextStyle(fontSize: 17))),
+                  pw.Text("اسم الزبون : ", style: pw.TextStyle(fontSize: 17))),
         ]),
         if (deliveryDate)
           pw.Column(
@@ -1204,6 +1210,22 @@ $invoiceHeader
 
     final total =
         pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+      if (widget.orderNotes.toString() != "")
+        pw.Column(
+          children: [
+            pw.SizedBox(height: 10),
+            pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
+              pw.Text(widget.orderNotes.toString(),
+                  style: pw.TextStyle(
+                      fontWeight: pw.FontWeight.bold, fontSize: 17)),
+              pw.SizedBox(width: 5),
+              pw.Directionality(
+                  textDirection: pw.TextDirection.rtl,
+                  child: pw.Text("الملاحظات : ",
+                      style: pw.TextStyle(fontSize: 17))),
+            ]),
+          ],
+        ),
       pw.SizedBox(height: 10),
       pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
         pw.Text(computedTotal.toString(),

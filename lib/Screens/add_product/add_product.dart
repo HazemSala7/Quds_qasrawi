@@ -1013,7 +1013,7 @@ class _AddProductState extends State<AddProduct> {
             widget.checkProductBarcode ? widget.productBarcode.toString() : "",
         color: "",
         colorsNames: [],
-        discount: 0.0,
+        discount: double.parse(discountContrller.text),
         image: "",
         notes: "",
         ponus2: 0,

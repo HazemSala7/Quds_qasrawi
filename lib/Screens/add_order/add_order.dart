@@ -1685,7 +1685,7 @@ $invoiceHeader
           pw.Directionality(
               textDirection: pw.TextDirection.rtl,
               child:
-                  pw.Text("أسم الزبون : ", style: pw.TextStyle(fontSize: 17))),
+                  pw.Text("اسم الزبون : ", style: pw.TextStyle(fontSize: 17))),
         ]),
         if (deliveryDate)
           pw.Column(
@@ -1845,7 +1845,14 @@ $invoiceHeader
       itemCount: cartItems.length,
       itemBuilder: (context, index) {
         var item = cartItems[index];
-        double total = item.price * item.quantity;
+        double total = 0.0;
+        if (item.discount == 0.0) {
+          total = item.price * item.quantity;
+        } else {
+          total = double.parse(item.quantity.toString()) *
+              double.parse(item.price.toString()) *
+              (1 - (double.parse(item.discount.toString()) / 100));
+        }
 
         return pw.Container(
           height: 40,
@@ -1964,6 +1971,22 @@ $invoiceHeader
 
     final total =
         pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+      if (NotesController.text != "")
+        pw.Column(
+          children: [
+            pw.SizedBox(height: 10),
+            pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
+              pw.Text(NotesController.text,
+                  style: pw.TextStyle(
+                      fontWeight: pw.FontWeight.bold, fontSize: 17)),
+              pw.SizedBox(width: 5),
+              pw.Directionality(
+                  textDirection: pw.TextDirection.rtl,
+                  child: pw.Text("الملاحظات : ",
+                      style: pw.TextStyle(fontSize: 17))),
+            ]),
+          ],
+        ),
       pw.SizedBox(height: 10),
       pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
         pw.Text(widget.total.toString(),
@@ -1971,7 +1994,7 @@ $invoiceHeader
         pw.SizedBox(width: 5),
         pw.Directionality(
             textDirection: pw.TextDirection.rtl,
-            child: pw.Text("المجوع قبل الخصم : ",
+            child: pw.Text("المجموع قبل الخصم : ",
                 style: pw.TextStyle(fontSize: 17))),
       ]),
       pw.SizedBox(height: 10),
