@@ -1,31 +1,30 @@
 class LastPrice {
-  int? id;
-  int? companyId;
-  int? productId;
-  int? customerId;
-  double? price;
+  final int id;
+  final int companyId;
+  final int productId;
+  final double price;
 
-  LastPrice(
-      {this.id, this.companyId, this.productId, this.customerId, this.price});
+  LastPrice({
+    required this.id,
+    required this.companyId,
+    required this.productId,
+    required this.price,
+  });
 
-  // Create LastPrice from JSON response (snake_case to camelCase)
   factory LastPrice.fromJson(Map<String, dynamic> json) {
     return LastPrice(
-      id: json['id'],
-      companyId: int.parse(json['company_id']), // Convert to int if necessary
-      productId: int.parse(json['product_id']),
-      customerId: int.parse(json['customer_id']),
-      price: json['price'].toDouble(),
+      id: int.tryParse(json['id'].toString()) ?? 0, // Safe parsing
+      companyId: int.tryParse(json['company_id'].toString()) ?? 0,
+      productId: int.tryParse(json['product_id'].toString()) ?? 0,
+      price: double.tryParse(json['price'].toString()) ?? 0.0,
     );
   }
 
-  // Convert LastPrice to a Map for saving to the database (snake_case)
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'company_id': companyId, // Use snake_case for database column names
+      'company_id': companyId,
       'product_id': productId,
-      'customer_id': customerId,
       'price': price,
     };
   }

@@ -678,7 +678,7 @@ $invoiceHeader
         licensedOperator == "999999999" ||
         licensedOperator.isEmpty) {
       zpl.write("""
-^FO160,230^A1N,30,30^FD رقم: $invoiceNumber^FS
+^FO160,230^A1N,30,30^FD رقم: ${widget.id.toString()}^FS
   """);
     } else {
       zpl.write("""
@@ -765,25 +765,28 @@ $invoiceHeader
     var res = jsonDecode(response.body);
     fatoraItems.clear();
     for (int i = 0; i < res["orders_details"].length; i++) {
+      var discountValue = double.tryParse(
+              res["orders_details"][i]["discount"]?.toString() ?? '0') ??
+          0;
+
       var init_total = (double.tryParse(
                   res["orders_details"][i]["p_quantity"]?.toString() ?? '0') ??
               0) *
           (double.tryParse(
                   res["orders_details"][i]["p_price"]?.toString() ?? '0') ??
               0) *
-          (1 -
-              ((double.tryParse(
-                          res["orders_details"][i]["discount"]?.toString() ??
-                              '0') ??
-                      0) /
-                  100));
+          (1 - (discountValue / 100));
+
       fatoraItems.add(
         InvoiceItem(
-          name: res["orders_details"][i]['product']["p_name"] ?? "-",
+          name: res["orders_details"][i]['product'] != null
+              ? res["orders_details"][i]['product']["p_name"]
+              : "-",
           quantity:
               double.parse(res["orders_details"][i]["p_quantity"].toString()),
           price: double.parse(res["orders_details"][i]["p_price"].toString()),
           bonus: res["orders_details"][i]["bonus1"].toString(),
+          discount: discountValue,
           total: init_total,
         ),
       );
@@ -899,7 +902,7 @@ $invoiceHeader
           child: pw.Directionality(
             textDirection: pw.TextDirection.rtl,
             child: pw.Text(
-              "طلبية مبيعات",
+              "تسعيرة",
               style: pw.TextStyle(fontSize: 20),
             ),
           ),
@@ -1079,22 +1082,37 @@ $invoiceHeader
       ),
     );
     widgets.add(firstrow);
+// ListView for Items
 
-    // ListView for Items
     final listview = pw.ListView.builder(
       itemCount: fatoraItems.length,
       itemBuilder: (context, index) {
         var item = fatoraItems[index];
 
-        String name = item.name.length > 30
-            ? item.name.substring(0, 30)
-            : item.name.padLeft(20);
-        String quantity = item.quantity.toStringAsFixed(1).padLeft(6);
-        String price = item.price.toStringAsFixed(1).padLeft(6);
-        String total = item.total.toStringAsFixed(1).padLeft(6);
+        // Word wrap logic for Arabic names (avoids cutting words)
+        List<String> nameLines = [];
+        String remainingName = item.name;
+        int maxCharsPerLine = 15; // Adjust based on font size
+
+        List<String> words = remainingName.split(' '); // Split by spaces
+        String currentLine = "";
+
+        for (var word in words) {
+          if ((currentLine.length + word.length) <= maxCharsPerLine) {
+            currentLine += (currentLine.isEmpty ? "" : " ") + word;
+          } else {
+            nameLines.add(currentLine);
+            currentLine = word;
+          }
+        }
+        if (currentLine.isNotEmpty) {
+          nameLines.add(currentLine);
+        }
+
+        double rowHeight = 25.0 + (nameLines.length * 25.0);
 
         return pw.Container(
-          height: 40,
+          height: rowHeight,
           decoration: pw.BoxDecoration(
             border: pw.Border.all(color: PdfColors.grey400),
           ),
@@ -1105,12 +1123,11 @@ $invoiceHeader
                 child: pw.Container(
                   decoration: pw.BoxDecoration(
                     border: pw.Border(
-                      left: pw.BorderSide(color: PdfColors.grey400),
-                    ),
+                        left: pw.BorderSide(color: PdfColors.grey400)),
                   ),
                   child: pw.Center(
                     child: pw.Text(
-                      "${total.toString()}",
+                      item.total.toStringAsFixed(2),
                       style: pw.TextStyle(fontSize: 17),
                     ),
                   ),
@@ -1122,12 +1139,11 @@ $invoiceHeader
                   child: pw.Container(
                     decoration: pw.BoxDecoration(
                       border: pw.Border(
-                        left: pw.BorderSide(color: PdfColors.grey400),
-                      ),
+                          left: pw.BorderSide(color: PdfColors.grey400)),
                     ),
                     child: pw.Center(
                       child: pw.Text(
-                        "0",
+                        "0.00",
                         style: pw.TextStyle(fontSize: 17),
                       ),
                     ),
@@ -1138,12 +1154,11 @@ $invoiceHeader
                 child: pw.Container(
                   decoration: pw.BoxDecoration(
                     border: pw.Border(
-                      left: pw.BorderSide(color: PdfColors.grey400),
-                    ),
+                        left: pw.BorderSide(color: PdfColors.grey400)),
                   ),
                   child: pw.Center(
                     child: pw.Text(
-                      "${item.price}",
+                      item.price.toStringAsFixed(2),
                       style: pw.TextStyle(fontSize: 17),
                     ),
                   ),
@@ -1155,12 +1170,11 @@ $invoiceHeader
                   child: pw.Container(
                     decoration: pw.BoxDecoration(
                       border: pw.Border(
-                        left: pw.BorderSide(color: PdfColors.grey400),
-                      ),
+                          left: pw.BorderSide(color: PdfColors.grey400)),
                     ),
                     child: pw.Center(
                       child: pw.Text(
-                        "${item.bonus}",
+                        double.parse(item.bonus).toStringAsFixed(2),
                         style: pw.TextStyle(fontSize: 17),
                       ),
                     ),
@@ -1171,12 +1185,11 @@ $invoiceHeader
                 child: pw.Container(
                   decoration: pw.BoxDecoration(
                     border: pw.Border(
-                      left: pw.BorderSide(color: PdfColors.grey400),
-                    ),
+                        left: pw.BorderSide(color: PdfColors.grey400)),
                   ),
                   child: pw.Center(
                     child: pw.Text(
-                      "${item.quantity}",
+                      item.quantity.toStringAsFixed(2),
                       style: pw.TextStyle(fontSize: 17),
                     ),
                   ),
@@ -1187,15 +1200,20 @@ $invoiceHeader
                 child: pw.Container(
                   decoration: pw.BoxDecoration(
                     border: pw.Border(
-                      left: pw.BorderSide(color: PdfColors.grey400),
-                    ),
+                        left: pw.BorderSide(color: PdfColors.grey400)),
                   ),
                   child: pw.Directionality(
                     textDirection: pw.TextDirection.rtl,
                     child: pw.Center(
-                      child: pw.Text(
-                        "${item.name}",
-                        style: pw.TextStyle(fontSize: 17),
+                      child: pw.Column(
+                        mainAxisSize: pw.MainAxisSize.min,
+                        children: nameLines.map((line) {
+                          return pw.Text(
+                            line,
+                            style: pw.TextStyle(
+                                fontSize: 14), // Adjusted for multiline
+                          );
+                        }).toList(),
                       ),
                     ),
                   ),
@@ -1206,6 +1224,7 @@ $invoiceHeader
         );
       },
     );
+
     widgets.add(listview);
 
     final total =
@@ -1215,9 +1234,11 @@ $invoiceHeader
           children: [
             pw.SizedBox(height: 10),
             pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
-              pw.Text(widget.orderNotes.toString(),
-                  style: pw.TextStyle(
-                      fontWeight: pw.FontWeight.bold, fontSize: 17)),
+              pw.Directionality(
+                textDirection: pw.TextDirection.rtl,
+                child: pw.Text(widget.orderNotes.toString(),
+                    style: pw.TextStyle(fontSize: 17)),
+              ),
               pw.SizedBox(width: 5),
               pw.Directionality(
                   textDirection: pw.TextDirection.rtl,
@@ -1233,7 +1254,7 @@ $invoiceHeader
         pw.SizedBox(width: 5),
         pw.Directionality(
             textDirection: pw.TextDirection.rtl,
-            child: pw.Text("المجوع قبل الخصم : ",
+            child: pw.Text("المجموع قبل الخصم : ",
                 style: pw.TextStyle(fontSize: 17))),
       ]),
       pw.SizedBox(height: 10),

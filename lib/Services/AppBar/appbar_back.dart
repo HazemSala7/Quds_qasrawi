@@ -30,7 +30,7 @@ class _AppBarBackState extends State<AppBarBack> {
       centerTitle: true,
       leading: IconButton(
         onPressed: () {
-          Navigator.pop(context);
+          Navigator.pop(context, true); // true means the page should refresh
         },
         icon: Icon(Icons.arrow_back),
         iconSize: 25,

@@ -3,6 +3,7 @@ class AppLink {
 // ================================= Auth ========================== //
   static const String signUp = "${server}register";
   static const String login = "${server}login";
+  static const String loginViaDeviceID = "${server}login-via-device-id";
   static const String sentOtp = "${server}send-otp";
   static const String contactUs = "${server}contact-us";
   static const String logout = "${server}logout";
@@ -28,12 +29,15 @@ class AppLink {
 
 // ================================= Begin Orders Quds ========================== //
   static const String addOrderQuds = "${server}add_order";
+  static const String addMultipleOrders = "${server}add-multiple-order";
   static const String orders = "${server}orders";
   static const String ordersDetails = "${server}orderdetails";
 // ================================= End Orders Quds ========================== //
 
 // ================================= Begin Catches Quds ========================== //
   static const String addCatchReceiptQuds = "${server}add_catch_receipt";
+  static const String addMultipleCatchReceiptQuds =
+      "${server}add-multiple-catch-receipts";
   static const String CatchesReceiptQabdQuds = "${server}quds_qabds";
   static const String CatchesReceiptSarfQuds = "${server}quds_sarfs";
   static const String filterCatchesReceiptSarfQuds =
@@ -61,6 +65,8 @@ class AppLink {
 
   // ================================= Bebin Qabds Vansale ========================== //
   static const String vansaleQabds = "${server}vansale_qabds";
+  static const String addMultipleCatchReceiptVansale =
+      "${server}add-multiple-catch-receipts-vansale";
   static const String updateCatchReceiptPrintedValue =
       "${server}update_catch_receipt_printed_value";
   static const String vansaleFilterQabds = "${server}filter_qabds_vansale";
@@ -73,6 +79,8 @@ class AppLink {
   static const String updatePrintedValue = "${server}update_printed_value";
   static const String ordersFilterVansale = "${server}filter_orders_vansale";
   static const String addOrderVansale = "${server}add_order_vansale";
+  static const String addMultipleOrderVansale =
+      "${server}add-multiple-orders-vansale";
   // ================================= End Fawater Vansale ========================== //
 
   static const String vansaleAddCatchReceipt =

@@ -269,6 +269,8 @@ class _TotalReceivablesState extends State<TotalReceivables> {
                             itemBuilder: (context, index) {
                               return TotalCard(
                                 index: index,
+                                lattitude: 0.0,
+                                longitude: 0.0,
                                 id: Customers[index]['id'] ?? "0",
                                 balance: Customers[index]['c_balance'] ?? "",
                                 name: Customers[index]['c_name'] ?? "",

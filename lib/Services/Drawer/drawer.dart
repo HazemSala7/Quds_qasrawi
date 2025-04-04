@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:quds_yaghmour/LocalDB/Provider/refresh-provider.dart';
 import 'package:quds_yaghmour/Screens/catches/catches.dart';
 import 'package:quds_yaghmour/Screens/change_password/change_password.dart';
 import 'package:quds_yaghmour/Screens/login_screen/login_page.dart';
+import 'package:quds_yaghmour/Screens/orders/orders_archive.dart';
 import 'package:quds_yaghmour/Screens/sarf/sarf.dart';
 import 'package:quds_yaghmour/Screens/total_sales/total_sales.dart';
-import 'package:quds_yaghmour/Server/server.dart';
+import 'package:quds_yaghmour/Server/server.dart' as globals;
 import 'package:quds_yaghmour/Services/Drawer/card_drawer/card_drawer.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,10 +37,14 @@ class _DrawerMainState extends State<DrawerMain> {
   bool showMoneyMovments = false;
   var roleID;
   String type = "";
+  String userName = "";
+  String userPassword = "";
   setConrollers() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? _roleID = prefs.getString('role_id');
     String? _type = prefs.getString('type');
+    String? _userName = prefs.getString('user_name');
+    String? _password = prefs.getString('password');
     List<String>? _companies =
         await prefs.getStringList("companiesList") ?? [""];
     int? salesmanID = await prefs.getInt("salesman_id");
@@ -52,6 +59,8 @@ class _DrawerMainState extends State<DrawerMain> {
       moreComanies = true;
     }
     type = _type.toString();
+    userPassword = _password.toString();
+    userName = _userName.toString();
     roleID = _roleID.toString();
 
     setState(() {});
@@ -85,7 +94,7 @@ class _DrawerMainState extends State<DrawerMain> {
             child: Column(
               children: [
                 Visibility(
-                  visible: JUST,
+                  visible: globals.JUST,
                   child: Column(
                     children: [
                       DrawerCard(
@@ -109,7 +118,7 @@ class _DrawerMainState extends State<DrawerMain> {
                   ),
                 ),
                 Visibility(
-                  visible: JUST,
+                  visible: globals.JUST,
                   child: DrawerCard(
                       navi: () {
                         Navigator.push(
@@ -121,7 +130,7 @@ class _DrawerMainState extends State<DrawerMain> {
                       myicon: Icon(Icons.sell_rounded)),
                 ),
                 Visibility(
-                  visible: JUST,
+                  visible: globals.JUST,
                   child: Padding(
                     padding:
                         const EdgeInsets.only(right: 35, left: 35, top: 10),
@@ -239,10 +248,40 @@ class _DrawerMainState extends State<DrawerMain> {
                   width: double.infinity, height: 2, color: Color(0xffC6C5C5)),
             ),
           ),
+          Visibility(
+            visible:
+                userName.toString() == "53" && userPassword.toString() == "53",
+            child: Column(
+              children: [
+                DrawerCard(
+                    navi: () {
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => OrdersArchivePage()));
+                    },
+                    name: type.toString() == "quds"
+                        ? "الطلبيات المأرشفة"
+                        : "الفواتير المأرشفة",
+                    myicon: Icon(Icons.request_quote_sharp)),
+                Padding(
+                  padding: const EdgeInsets.only(right: 35, left: 35, top: 10),
+                  child: Container(
+                      width: double.infinity,
+                      height: 2,
+                      color: Color(0xffC6C5C5)),
+                ),
+              ],
+            ),
+          ),
           DrawerCard(
-              navi: () {
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (context) => Settings()));
+              navi: () async {
+                Navigator.pop(context);
+
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => Settings()),
+                );
               },
               name: "تعريفات أولية",
               myicon: Icon(Icons.perm_device_information)),
@@ -288,154 +327,172 @@ class _DrawerMainState extends State<DrawerMain> {
             child: Column(
               children: [
                 DrawerCard(
-                    navi: () async {
-                      SharedPreferences prefs =
-                          await SharedPreferences.getInstance();
+                  navi: () async {
+                    SharedPreferences prefs =
+                        await SharedPreferences.getInstance();
 
-                      List<String>? _companies =
-                          await prefs.getStringList("companiesList");
-                      int? salesman_id1 = await prefs.getInt("salesman_id1");
-                      int? salesman_id2 = await prefs.getInt("salesman_id2");
-                      int? salesman_id3 = await prefs.getInt("salesman_id3");
-                      showModalBottomSheet(
-                        context: context,
-                        builder: (BuildContext context) {
-                          return Container(
-                            height: 200,
-                            child: Column(
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 15),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        "الرجاء اختر رقم الشركة",
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 18),
-                                      )
-                                    ],
-                                  ),
+                    List<String>? _companies =
+                        await prefs.getStringList("companiesList");
+                    int? salesman_id1 = await prefs.getInt("salesman_id1");
+                    int? salesman_id2 = await prefs.getInt("salesman_id2");
+                    int? salesman_id3 = await prefs.getInt("salesman_id3");
+                    String? storeName1 =
+                        await prefs.getString("store_name_1") ?? "-";
+                    String? storeName2 =
+                        await prefs.getString("store_name_2") ?? "-";
+                    String? storeName3 =
+                        await prefs.getString("store_name_3") ?? "-";
+
+                    showModalBottomSheet(
+                      context: context,
+                      builder: (BuildContext context) {
+                        return Container(
+                          height: 200,
+                          child: Column(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 15),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      "الرجاء اختر رقم الشركة",
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 18,
+                                      ),
+                                    )
+                                  ],
                                 ),
-                                SizedBox(
-                                  height: 20,
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                      right: 35, left: 35),
-                                  child: ListView.builder(
-                                    itemCount: _companies!.length,
-                                    shrinkWrap: true,
-                                    physics: NeverScrollableScrollPhysics(),
-                                    itemBuilder:
-                                        (BuildContext context, int index) {
-                                      return Padding(
-                                        padding: const EdgeInsets.all(8.0),
-                                        child: InkWell(
-                                          onTap: () async {
-                                            showDialog(
-                                              context: context,
-                                              builder: (BuildContext context) {
-                                                return AlertDialog(
-                                                  content: SizedBox(
-                                                      height: 100,
-                                                      width: 100,
-                                                      child: Center(
-                                                          child:
-                                                              CircularProgressIndicator())),
-                                                );
-                                              },
-                                            );
-                                            SharedPreferences prefs =
-                                                await SharedPreferences
-                                                    .getInstance();
+                              ),
+                              SizedBox(height: 20),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(right: 35, left: 35),
+                                child: ListView.builder(
+                                  itemCount: _companies!.length,
+                                  shrinkWrap: true,
+                                  physics: NeverScrollableScrollPhysics(),
+                                  itemBuilder:
+                                      (BuildContext context, int index) {
+                                    // Dynamically get the store name based on index
+                                    String storeName = index == 0
+                                        ? storeName1
+                                        : index == 1
+                                            ? storeName2
+                                            : index == 2
+                                                ? storeName3
+                                                : "";
 
-                                            await Future.delayed(
-                                                Duration(milliseconds: 300));
-                                            await prefs.setInt(
-                                                'company_id',
-                                                int.parse(_companies[index]
-                                                    .toString()));
-                                            await prefs.setStringList(
-                                                'companiesList', _companies);
-                                            await prefs.setInt(
-                                                'salesman_id',
-                                                int.parse(index == 0
-                                                    ? salesman_id1.toString()
-                                                    : index == 1
-                                                        ? salesman_id2
-                                                            .toString()
-                                                        : salesman_id3
-                                                            .toString()));
-                                            var headers = {
-                                              'ContentType': 'application/json'
-                                            };
-                                            var url =
-                                                'https://yaghm.com/admin/api/customers/${_companies[index].toString()}/${index == 0 ? salesman_id1.toString() : index == 1 ? salesman_id2 : salesman_id3}';
-                                            var response = await http.get(
-                                                Uri.parse(url),
-                                                headers: headers);
-                                            var res = jsonDecode(
-                                                response.body)['customers'];
-
-                                            Navigator.pushAndRemoveUntil(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder:
-                                                    (BuildContext context) =>
-                                                        Customers(
-                                                  CustomersArray: res,
-                                                  companiesArray: _companies,
+                                    return Padding(
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: InkWell(
+                                        onTap: () async {
+                                          showDialog(
+                                            context: context,
+                                            builder: (BuildContext context) {
+                                              return AlertDialog(
+                                                content: SizedBox(
+                                                  height: 100,
+                                                  width: 100,
+                                                  child: Center(
+                                                    child:
+                                                        CircularProgressIndicator(),
+                                                  ),
                                                 ),
+                                              );
+                                            },
+                                          );
+
+                                          SharedPreferences prefs =
+                                              await SharedPreferences
+                                                  .getInstance();
+                                          await Future.delayed(
+                                              Duration(milliseconds: 300));
+                                          await prefs.setInt('company_id',
+                                              int.parse(_companies[index]));
+                                          await prefs.setStringList(
+                                              'companiesList', _companies);
+                                          await prefs.setInt(
+                                            'salesman_id',
+                                            int.parse(index == 0
+                                                ? salesman_id1.toString()
+                                                : index == 1
+                                                    ? salesman_id2.toString()
+                                                    : salesman_id3.toString()),
+                                          );
+
+                                          var headers = {
+                                            'ContentType': 'application/json'
+                                          };
+                                          var url =
+                                              'https://yaghm.com/admin/api/customers/${_companies[index]}/${index == 0 ? salesman_id1 : index == 1 ? salesman_id2 : salesman_id3}';
+                                          var response = await http.get(
+                                              Uri.parse(url),
+                                              headers: headers);
+                                          var res = jsonDecode(
+                                              response.body)['customers'];
+
+                                          Navigator.pushAndRemoveUntil(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (BuildContext context) =>
+                                                  Customers(
+                                                CustomersArray: res,
+                                                companiesArray: _companies,
                                               ),
-                                              (route) => false,
-                                            );
-                                            Fluttertoast.showToast(
-                                              msg: 'تم تسجيل الدخول بنجاح',
-                                            );
-                                          },
-                                          child: Container(
-                                            width: 150,
-                                            height: 40,
-                                            decoration: BoxDecoration(
-                                              gradient: LinearGradient(colors: [
+                                            ),
+                                            (route) => false,
+                                          );
+                                          Fluttertoast.showToast(
+                                              msg: 'تم تسجيل الدخول بنجاح');
+                                        },
+                                        child: Container(
+                                          width: 150,
+                                          height: 40,
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              colors: [
                                                 Color.fromRGBO(83, 89, 219, 1),
                                                 Color.fromRGBO(
                                                     32, 39, 160, 0.6),
-                                              ]),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
+                                              ],
                                             ),
-                                            child: Center(
-                                              child: Text(
-                                                _companies[index],
-                                                style: TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.white,
-                                                    fontSize: 18),
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              '${_companies[index]} - $storeName',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.white,
+                                                fontSize: 18,
                                               ),
                                             ),
                                           ),
                                         ),
-                                      );
-                                    },
-                                  ),
+                                      ),
+                                    );
+                                  },
                                 ),
-                              ],
-                            ),
-                          );
-                        },
-                      );
-                    },
-                    name: "اختيار الشركة",
-                    myicon: Icon(Icons.store)),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    );
+                  },
+                  name: "اختيار الشركة",
+                  myicon: Icon(Icons.store),
+                ),
                 Padding(
                   padding: const EdgeInsets.only(right: 35, left: 35, top: 10),
                   child: Container(
-                      width: double.infinity,
-                      height: 2,
-                      color: Color(0xffC6C5C5)),
+                    width: double.infinity,
+                    height: 2,
+                    color: Color(0xffC6C5C5),
+                  ),
                 ),
               ],
             ),

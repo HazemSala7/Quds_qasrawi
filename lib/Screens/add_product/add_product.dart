@@ -426,6 +426,7 @@ class _AddProductState extends State<AddProduct> {
                       width: double.infinity,
                       child: TextField(
                         controller: descController,
+                        readOnly: true,
                         obscureText: false,
                         decoration: InputDecoration(
                           focusedBorder: OutlineInputBorder(
@@ -1015,8 +1016,9 @@ class _AddProductState extends State<AddProduct> {
         colorsNames: [],
         discount: double.parse(discountContrller.text),
         image: "",
-        notes: "",
-        ponus2: 0,
+        notes: notesController.text,
+        ponus2: int.parse(
+            bonus2Controller.text == "" ? "0" : bonus2Controller.text),
         productId: widget.id.toString(),
         quantityexists: double.parse(
             widget.qty.toString() == "null" ? "0" : widget.qty.toString()),

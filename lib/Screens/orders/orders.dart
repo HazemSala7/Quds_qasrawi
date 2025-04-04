@@ -27,11 +27,21 @@ class _OrdersState extends State<Orders> {
   TextEditingController end_date = TextEditingController();
   bool search = false;
   String type = "";
+  bool showWithdrawnReceipts = true;
+  String? userType;
+
+  void getUserType() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    setState(() {
+      userType = prefs.getString('type');
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     setControllers();
+    getUserType();
   }
 
   setControllers() async {
@@ -159,6 +169,30 @@ class _OrdersState extends State<Orders> {
                   ],
                 ),
               ),
+              Visibility(
+                visible: userType == "quds",
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 10, left: 25),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: showWithdrawnReceipts,
+                        onChanged: (bool? value) {
+                          setState(() {
+                            showWithdrawnReceipts = value!;
+                            getOrders();
+                          });
+                        },
+                      ),
+                      Text(
+                        "عرض الكل ",
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Container(
@@ -178,7 +212,7 @@ class _OrdersState extends State<Orders> {
                     children: [
                       _buildHeaderCell("رقم الزبون"),
                       _buildHeaderCell("أسم الزبون"),
-                      _buildHeaderCell("القيمه"),
+                      _buildHeaderCell("القيمة"),
                       _buildHeaderCell("التاريخ"),
                     ],
                   ),
@@ -214,14 +248,16 @@ class _OrdersState extends State<Orders> {
                               itemCount: orders.length,
                               itemBuilder: (context, index) {
                                 var order = orders[index];
-                                return order_card(
+                                return orderCard(
                                   customer: order["customer_id"] ?? "",
-                                  customer_name:
-                                      order["customer"][0]["c_name"] ?? " - ",
+                                  customer_name: order["customer"].length != 0
+                                      ? order["customer"][0]["c_name"]
+                                      : "-",
                                   value: order["f_value"] ?? "",
                                   fatora_id: order["id"] ?? 1,
                                   date: order["f_date"] ?? "",
                                   orderNotes: order["notes"] ?? "",
+                                  fatoraNumber: order["fatora_no"].toString(),
                                   deliveryDate: order["delivery_date"] ?? "",
                                   orderDiscount: order["f_discount"].toString(),
                                 );
@@ -261,10 +297,11 @@ class _OrdersState extends State<Orders> {
     );
   }
 
-  Widget order_card({
+  Widget orderCard({
     String date = "",
     String value = "",
     String orderNotes = "",
+    String fatoraNumber = "",
     int fatora_id = 0,
     String customer = "",
     String customer_name = "",
@@ -288,7 +325,7 @@ class _OrdersState extends State<Orders> {
                 order_total: double.parse(value),
                 f_code: "1",
                 id: fatora_id,
-                fatoraNumber: 0,
+                fatoraNumber: fatoraNumber,
               ),
             ),
           );
@@ -511,13 +548,21 @@ class _OrdersState extends State<Orders> {
     int? company_id = prefs.getInt('company_id');
     int? salesman_id = prefs.getInt('salesman_id');
     String? type = prefs.getString('type');
+
     var headers = {
       'Authorization': 'Bearer $token',
-      'ContentType': 'application/json',
+      'Content-Type': 'application/json',
     };
-    var url = type == "quds"
+
+    // Construct the base URL
+    var baseUrl = type == "quds"
         ? '${AppLink.orders}/$company_id/$salesman_id'
         : '${AppLink.ordersVansale}/$company_id/$salesman_id';
+
+    // Append show_undownloaded=true if showWithdrawnReceipts is false
+    var url =
+        showWithdrawnReceipts ? baseUrl : '$baseUrl?show_undownloaded=true';
+
     var response = await http.get(Uri.parse(url), headers: headers);
     return jsonDecode(response.body);
   }

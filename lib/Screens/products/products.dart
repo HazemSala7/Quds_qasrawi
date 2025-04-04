@@ -31,6 +31,8 @@ class _ProductsState extends State<Products> {
   int selectedCategoryIndex = 0;
   int selectedCategoryId = 0;
   bool search = false;
+  bool _hasMoreOfflineData = true;
+  bool _isLoadingMoreOffline = false;
   bool isOnline = false;
   int _page = 1;
   String type = "";
@@ -84,7 +86,7 @@ class _ProductsState extends State<Products> {
                           ),
                           Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.only(bottom: 100),
+                              padding: const EdgeInsets.only(bottom: 10),
                               child: GridView.builder(
                                   cacheExtent: 50,
                                   gridDelegate:
@@ -147,7 +149,7 @@ class _ProductsState extends State<Products> {
                           ),
                           if (_isLoadMoreRunning == true)
                             const Padding(
-                              padding: EdgeInsets.only(top: 10, bottom: 60),
+                              padding: EdgeInsets.only(top: 10, bottom: 100),
                               child: Center(
                                 child: CircularProgressIndicator(),
                               ),
@@ -164,6 +166,7 @@ class _ProductsState extends State<Products> {
                           Expanded(
                             child: GridView.builder(
                                 cacheExtent: 50,
+                                controller: _controller,
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisSpacing: 5,
@@ -206,10 +209,10 @@ class _ProductsState extends State<Products> {
                                         );
                                 }),
                           ),
-                          SizedBox(height: 110.0),
-                          if (_isLoadMoreRunning == true)
+                          if (_isLoadMoreRunning == true ||
+                              _isLoadingMoreOffline)
                             const Padding(
-                              padding: EdgeInsets.only(top: 10, bottom: 60),
+                              padding: EdgeInsets.only(top: 10, bottom: 100),
                               child: Center(
                                 child: CircularProgressIndicator(),
                               ),
@@ -217,81 +220,84 @@ class _ProductsState extends State<Products> {
                         ],
                       ),
           ),
-          Material(
-            child: Container(
-              width: double.infinity,
-              height: 100,
-              decoration: BoxDecoration(
-                  border: Border.all(
-                      color: const Color.fromARGB(255, 199, 199, 199))),
-              child: Padding(
-                padding: const EdgeInsets.only(right: 15, left: 15, top: 5),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          "أسم الزبون : ",
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 17),
-                        ),
-                        SizedBox(
-                          width: 5,
-                        ),
-                        Text(
-                          widget.name.length > 25
-                              ? widget.name.substring(0, 25) + '...'
-                              : widget.name,
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 17,
-                              color: Main_Color),
-                        ),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 5),
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => ShowOrder(
-                                        id: widget.id,
-                                        name: widget.name,
-                                      )));
-                        },
-                        child: Container(
-                          height: 50,
-                          width: double.infinity,
-                          child: Center(
-                            child: Text(
-                              type.toString() == "quds"
-                                  ? "عرض الطلبية"
-                                  : "عرض الفاتورة",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                  color: Colors.white),
-                            ),
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            gradient: LinearGradient(colors: [
-                              Color.fromRGBO(83, 89, 219, 1),
-                              Color.fromRGBO(32, 39, 160, 0.6),
-                            ]),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          _showOrderWidget(),
         ],
       )),
+    );
+  }
+
+  Widget _showOrderWidget() {
+    return Material(
+      child: Container(
+        width: double.infinity,
+        height: 100,
+        decoration: BoxDecoration(
+            border:
+                Border.all(color: const Color.fromARGB(255, 199, 199, 199))),
+        child: Padding(
+          padding: const EdgeInsets.only(right: 15, left: 15, top: 5),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Text(
+                    "أسم الزبون : ",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                  ),
+                  SizedBox(
+                    width: 5,
+                  ),
+                  Text(
+                    widget.name.length > 25
+                        ? widget.name.substring(0, 25) + '...'
+                        : widget.name,
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 17,
+                        color: Main_Color),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: InkWell(
+                  onTap: () {
+                    Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => ShowOrder(
+                                  id: widget.id,
+                                  name: widget.name,
+                                )));
+                  },
+                  child: Container(
+                    height: 50,
+                    width: double.infinity,
+                    child: Center(
+                      child: Text(
+                        type.toString() == "quds"
+                            ? "عرض الطلبية"
+                            : "عرض الفاتورة",
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: Colors.white),
+                      ),
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      gradient: LinearGradient(colors: [
+                        Color.fromRGBO(83, 89, 219, 1),
+                        Color.fromRGBO(32, 39, 160, 0.6),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -316,7 +322,9 @@ class _ProductsState extends State<Products> {
                     setState(() {
                       selectedCategoryId = categories[index]['id'];
                       selectedCategoryIndex = index;
+                      _hasNextPage = true;
                     });
+
                     if (isOnline) {
                       if (index == 0) {
                         setState(() {
@@ -332,10 +340,12 @@ class _ProductsState extends State<Products> {
                         int? company_id = prefs.getInt('company_id');
                         int? salesman_id = prefs.getInt('salesman_id');
                         String? code_price = prefs.getString('price_code');
+
                         setState(() {
                           _posts = [];
                           _page = 1;
                         });
+
                         var url =
                             "${AppLink.productsByCategoryID}/${company_id.toString()}/${salesman_id.toString()}/${widget.id.toString()}/${code_price}/${selectedCategoryId}?page=$_page";
 
@@ -345,7 +355,24 @@ class _ProductsState extends State<Products> {
                         });
                       }
                     } else {
-                      setControllers();
+                      setState(() {
+                        _posts = [];
+                        _page = 1;
+                      });
+                      // Fetch products from local database
+                      CartDatabaseHelper _dbHelper = CartDatabaseHelper();
+                      List<Map<String, dynamic>> localProducts =
+                          await _dbHelper.getProductsQuds();
+
+                      // Filter only products of selected category when type is 'quds'
+                      List<Map<String, dynamic>> filteredProducts =
+                          localProducts.where((product) {
+                        return product['category_id'] == selectedCategoryId;
+                      }).toList();
+
+                      setState(() {
+                        _posts = filteredProducts;
+                      });
                     }
                   },
                   child: Container(
@@ -643,7 +670,6 @@ class _ProductsState extends State<Products> {
     int? company_id = prefs.getInt('company_id');
     int? salesman_id = prefs.getInt('salesman_id');
     String? code_price = prefs.getString('price_code');
-    String? type = prefs.getString('type');
     if (_hasNextPage == true &&
         _isFirstLoadRunning == false &&
         _isLoadMoreRunning == false &&
@@ -652,7 +678,6 @@ class _ProductsState extends State<Products> {
         _isLoadMoreRunning = true;
       });
       _page += 1;
-
       try {
         var url = selectedCategoryIndex == 0
             ? type.toString() == "quds"
@@ -690,7 +715,14 @@ class _ProductsState extends State<Products> {
 
   @override
   void dispose() {
-    _controller?.removeListener(_loadMore);
+    if (isOnline) {
+      _controller
+          ?.removeListener(_loadMore); // Remove online pagination listener
+    } else {
+      _controller?.removeListener(
+          _loadMoreOffline); // Remove offline pagination listener
+    }
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -731,75 +763,172 @@ class _ProductsState extends State<Products> {
     }
   }
 
-  setControllers() async {
+  void _loadMoreOffline() async {
+    if (_hasMoreOfflineData &&
+        !_isLoadingMoreOffline &&
+        _controller!.position.extentAfter < 100) {
+      setState(() {
+        _isLoadingMoreOffline = true;
+      });
+
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      int? company_id = prefs.getInt('company_id');
+      CartDatabaseHelper _dbHelper = CartDatabaseHelper();
+      List<Map<String, dynamic>> localProducts = type == "quds"
+          ? await _dbHelper.getProductsQuds()
+          : await _dbHelper.getProductsVansale();
+
+      List<Map<String, dynamic>> localPrices = await _dbHelper.getPrices();
+      List<Map<String, dynamic>> localLastPrices =
+          await _dbHelper.getLastPrices();
+
+      int startIndex = _page * _limit;
+      int endIndex = startIndex + _limit;
+
+      if (startIndex < localProducts.length) {
+        List<Map<String, dynamic>> paginatedProducts = _processProducts(
+            localProducts.sublist(
+                startIndex, endIndex.clamp(0, localProducts.length)),
+            localPrices,
+            localLastPrices,
+            company_id!,
+            prefs);
+
+        setState(() {
+          _posts.addAll(paginatedProducts);
+          _page++;
+          if (endIndex >= localProducts.length) {
+            _hasMoreOfflineData = false;
+          }
+        });
+      } else {
+        setState(() {
+          _hasMoreOfflineData = false;
+        });
+      }
+
+      setState(() {
+        _isLoadingMoreOffline = false;
+      });
+    }
+  }
+
+  void setControllers() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     int? company_id = prefs.getInt('company_id');
     String? _type = prefs.getString('type') ?? "";
     bool _isOnline = prefs.getBool('isOnline') ?? true;
+
     setState(() {
       type = _type;
       isOnline = _isOnline;
     });
+
     if (isOnline) {
-      _firstLoad();
+      _firstLoad(); // Load products from API when online
     } else {
+      // Load products from local database
       CartDatabaseHelper _dbHelper = CartDatabaseHelper();
-      List<Map<String, dynamic>> localProducts = type.toString() == "quds"
+      List<Map<String, dynamic>> localProducts = type == "quds"
           ? await _dbHelper.getProductsQuds()
           : await _dbHelper.getProductsVansale();
+
       List<Map<String, dynamic>> localPrices = await _dbHelper.getPrices();
       List<Map<String, dynamic>> localLastPrices =
           await _dbHelper.getLastPrices();
-      List<Map<String, dynamic>> updatedProducts = [];
-      localProducts.forEach((product) {
-        Map<String, dynamic> mutableProduct = Map.from(product);
-        int product_id = int.parse(mutableProduct['id']);
-        int customer_id = int.parse(widget.id);
-        String price_code = prefs.getString('price_code') ?? '';
-        List<Map<String, dynamic>> prices = localPrices.where((price) {
-          return price['product_id'].toString() == product_id.toString() &&
-              price['company_id'].toString() == company_id.toString();
-        }).toList();
 
-        List<Map<String, dynamic>> lastPriceCheck =
-            localLastPrices.where((lastPrice) {
-          return lastPrice['product_id'].toString() == product_id.toString() &&
-              lastPrice['company_id'].toString() == company_id.toString() &&
-              lastPrice['customer_id'].toString() == customer_id.toString();
-        }).toList();
-        if (lastPriceCheck.isEmpty) {
-          if (prices.isEmpty) {
-            mutableProduct['price'] = '0';
-          } else if (prices.length == 1) {
-            mutableProduct['price'] = prices[0]['price'].toString();
-          } else {
-            var selectedPrice = prices.firstWhere(
-                (price) => price['price_code'] == price_code,
-                orElse: () => {'price': '0'});
-            mutableProduct['price'] = selectedPrice['price'].toString();
-          }
-        } else {
-          mutableProduct['price'] = lastPriceCheck[0]['price'].toString();
-        }
+      int totalProducts = localProducts.length;
+      _page = 1; // Reset pagination
 
-        mutableProduct['price'] =
-            double.parse(mutableProduct['price']).toStringAsFixed(1);
+      if (totalProducts > 50) {
+        // If more than 50 products, load the first batch
+        List<Map<String, dynamic>> initialProducts = _processProducts(
+            localProducts.sublist(0, _limit),
+            localPrices,
+            localLastPrices,
+            company_id!,
+            prefs);
 
-        if (mutableProduct['images'] != null &&
-            mutableProduct['images'].length > 7) {
-          mutableProduct['images'] =
-              "https:/${mutableProduct['images'].substring(7)}";
-        }
-        if (selectedCategoryId == 0 ||
-            mutableProduct['category_id'] == selectedCategoryId) {
-          updatedProducts.add(mutableProduct);
-        }
-      });
+        setState(() {
+          _posts = initialProducts;
+          _hasMoreOfflineData = true; // Enable pagination
+        });
+      } else {
+        // If 50 or fewer products, load all at once
+        List<Map<String, dynamic>> allProducts = _processProducts(
+            localProducts, localPrices, localLastPrices, company_id!, prefs);
 
-      setState(() {
-        _posts = updatedProducts;
-      });
+        setState(() {
+          _posts = allProducts;
+          _hasMoreOfflineData = false; // No pagination needed
+        });
+      }
     }
+  }
+
+// Helper function to process products
+  List<Map<String, dynamic>> _processProducts(
+      List<Map<String, dynamic>> products,
+      List<Map<String, dynamic>> localPrices,
+      List<Map<String, dynamic>> localLastPrices,
+      int company_id,
+      SharedPreferences prefs) {
+    List<Map<String, dynamic>> processedProducts = [];
+
+    for (var product in products) {
+      Map<String, dynamic> mutableProduct = Map.from(product);
+      int product_id = int.tryParse(mutableProduct['id'].toString()) ?? 0;
+      String customer_id = widget.id.toString();
+      String price_code = prefs.getString('price_code') ?? '';
+
+      // Get prices from local database
+      List<Map<String, dynamic>> prices = localPrices.where((price) {
+        return price['product_id'].toString() == product_id.toString() &&
+            price['company_id'].toString() == company_id.toString();
+      }).toList();
+
+      List<Map<String, dynamic>> lastPriceCheck =
+          localLastPrices.where((lastPrice) {
+        return lastPrice['product_id'].toString() == product_id.toString() &&
+            lastPrice['company_id'].toString() == company_id.toString() &&
+            lastPrice['customer_id'].toString() == customer_id.toString();
+      }).toList();
+
+      // Determine the correct price
+      if (lastPriceCheck.isEmpty) {
+        if (prices.isEmpty) {
+          mutableProduct['price'] = '0';
+        } else if (prices.length == 1) {
+          mutableProduct['price'] = prices[0]['price'].toString();
+        } else {
+          var selectedPrice = prices.firstWhere(
+              (price) => price['price_code'] == price_code,
+              orElse: () => {'price': '0'});
+          mutableProduct['price'] = selectedPrice['price'].toString();
+        }
+      } else {
+        mutableProduct['price'] = lastPriceCheck[0]['price'].toString();
+      }
+
+      // Format price to 1 decimal place
+      mutableProduct['price'] =
+          double.parse(mutableProduct['price']).toStringAsFixed(1);
+
+      // Correct image URL format
+      if (mutableProduct['images'] != null &&
+          mutableProduct['images'].length > 7) {
+        mutableProduct['images'] =
+            "https:/${mutableProduct['images'].substring(7)}";
+      }
+
+      // Add product if category is selected or show all
+      if (selectedCategoryId == 0 ||
+          mutableProduct['category_id'] == selectedCategoryId) {
+        processedProducts.add(mutableProduct);
+      }
+    }
+
+    return processedProducts;
   }
 
   @override
@@ -808,6 +937,15 @@ class _ProductsState extends State<Products> {
     setControllers();
     getCategories();
 
-    _controller = ScrollController()..addListener(_loadMore);
+    _controller = ScrollController();
+    _controller!.addListener(_scrollListener); // Attach dynamic listener
+  }
+
+  void _scrollListener() {
+    if (isOnline) {
+      _loadMore();
+    } else {
+      _loadMoreOffline();
+    }
   }
 }

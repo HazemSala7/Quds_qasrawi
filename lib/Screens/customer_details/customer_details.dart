@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:quds_yaghmour/LocalDB/DataBase/DataBase.dart';
 import 'package:quds_yaghmour/Screens/add_sarf/add_sarf.dart';
 import 'package:quds_yaghmour/Screens/catch_receipt/catch_receipt.dart';
@@ -17,6 +18,7 @@ import 'package:http/http.dart' as http;
 import 'package:quds_yaghmour/Server/server.dart';
 import 'package:quds_yaghmour/Services/AppBar/appbar_back.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../Services/Drawer/drawer.dart';
 import '../add_product/add_product.dart';
 import '../customers/customers.dart';
@@ -24,10 +26,16 @@ import '../products/products.dart';
 import 'customer_details_card/customer_details_card.dart';
 
 class CustomerDetails extends StatefulWidget {
-  final id, name, balance;
+  final id, name, balance, lattitude, longitude;
   bool edit;
   CustomerDetails(
-      {Key? key, this.id, required this.edit, required this.balance, this.name})
+      {Key? key,
+      this.id,
+      required this.edit,
+      required this.balance,
+      this.name,
+      required this.lattitude,
+      required this.longitude})
       : super(key: key);
 
   @override
@@ -565,8 +573,6 @@ class _CustomerDetailsState extends State<CustomerDetails> {
     setState(() {
       scanBarcode = barcode.toString();
     });
-    print("scanBarcode");
-    print(scanBarcode);
     scanBarcode.toString() == "" && dontgo == false ? dont() : search_bar();
   }
 
@@ -583,6 +589,102 @@ class _CustomerDetailsState extends State<CustomerDetails> {
       },
     );
     searchBarcode();
+  }
+
+  Future<void> updateCustomerLocation() async {
+    showLoadingDialog();
+
+    try {
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      int? company_id = prefs.getInt('company_id');
+      int? salesman_id = prefs.getInt('salesman_id');
+      Position position = await _getCurrentLocation();
+      double latitude = position.latitude;
+      double longitude = position.longitude;
+
+      // API endpoint
+      final String url =
+          'https://yaghm.com/admin/api/customers/${widget.id.toString()}/location?_method=PUT';
+
+      final Map<String, dynamic> data = {
+        "company_id": company_id.toString(),
+        "salesman_id": salesman_id.toString(),
+        "latitude": latitude.toString(),
+        "longitude": longitude.toString()
+      };
+
+      final response = await http.put(
+        Uri.parse(url),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(data),
+      );
+
+      // Close loading dialog
+      Navigator.pop(context);
+
+      if (response.statusCode == 200) {
+        final responseBody = jsonDecode(response.body);
+        showSnackBar("تم تحديث موقع الزبون بنجاح");
+      } else {
+        showSnackBar("Failed to update location");
+        print('Error: ${response.body}');
+      }
+    } catch (e) {
+      Navigator.pop(context); // Close loading dialog
+      showSnackBar("Error: ${e.toString()}");
+      print('Exception: $e');
+    }
+  }
+
+  Future<Position> _getCurrentLocation() async {
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      throw Exception("Location services are disabled.");
+    }
+
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        throw Exception("Location permissions are denied.");
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      throw Exception("Location permissions are permanently denied.");
+    }
+
+    return await Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
+    );
+  }
+
+  void showLoadingDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false, // Prevent dismissing dialog by tapping outside
+      builder: (context) {
+        return AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 10),
+              Text("يتم الأن تحديث الموقع .... الرجاء الانتظار"),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void showSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   FocusNode n = new FocusNode();
@@ -997,6 +1099,82 @@ class _CustomerDetailsState extends State<CustomerDetails> {
                           ],
                         ),
                       ),
+                    ),
+                  ),
+                  Padding(
+                    padding:
+                        const EdgeInsets.only(top: 20, right: 20, left: 20),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 1,
+                          child: Visibility(
+                            visible: JUST,
+                            child: InkWell(
+                              onTap: updateCustomerLocation,
+                              child: Container(
+                                height: 50,
+                                child: Center(
+                                  child: Text(
+                                    "تحديث موقع الزبون",
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                        color: Colors.white),
+                                  ),
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  gradient: LinearGradient(colors: [
+                                    Color.fromRGBO(83, 89, 219, 1),
+                                    Color.fromRGBO(32, 39, 160, 0.6),
+                                  ]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 20,
+                        ),
+                        Expanded(
+                          flex: 1,
+                          child: Visibility(
+                            visible: JUST,
+                            child: InkWell(
+                              onTap: () async {
+                                final _url = Uri.parse(
+                                    "https://www.google.com/maps?q=${widget.lattitude.toString()},${widget.longitude.toString()}");
+                                if (!await launchUrl(_url,
+                                    mode: LaunchMode.externalApplication)) {
+                                  Fluttertoast.showToast(
+                                      msg:
+                                          "لم يتم التمكن من الدخول الرابط , الرجاء المحاولة فيما بعد");
+                                }
+                              },
+                              child: Container(
+                                height: 50,
+                                child: Center(
+                                  child: Text(
+                                    "رؤية موقع الزبون",
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                        color: Colors.white),
+                                  ),
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  gradient: LinearGradient(colors: [
+                                    Color.fromRGBO(83, 89, 219, 1),
+                                    Color.fromRGBO(32, 39, 160, 0.6),
+                                  ]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   Padding(

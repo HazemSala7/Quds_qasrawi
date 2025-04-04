@@ -5,7 +5,16 @@ import 'package:date_format/date_format.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:quds_yaghmour/LocalDB/DataBase/DataBase.dart';
 import 'package:quds_yaghmour/LocalDB/Models/invoice-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/order-archive-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/order-item-archive-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/order-item-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/order-item-vansale-archive-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/order-item-vansale-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/order-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/order-vansale-archive-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/order-vansale-model.dart';
 import 'package:quds_yaghmour/Server/domains/domains.dart';
 import 'package:flutter_switch/flutter_switch.dart';
 import 'dart:convert';
@@ -311,7 +320,7 @@ class _AddOrderState extends State<AddOrder> {
                             width: double.infinity,
                             child: TextField(
                               controller: deliveryDateController,
-                              readOnly: true, // Prevent manual text input
+                              readOnly: true,
                               decoration: InputDecoration(
                                 focusedBorder: OutlineInputBorder(
                                   borderSide: BorderSide(
@@ -321,21 +330,17 @@ class _AddOrderState extends State<AddOrder> {
                                   borderSide: BorderSide(
                                       width: 2.0, color: Color(0xffD6D3D3)),
                                 ),
-                                hintText:
-                                    "تاريخ التسليم", // Delivery Date in Arabic
+                                hintText: "تاريخ التسليم",
                               ),
                               onTap: () async {
-                                // Show Date Picker
                                 DateTime? selectedDate = await showDatePicker(
                                   context: context,
                                   initialDate: DateTime.now(),
                                   firstDate: DateTime(2000),
                                   lastDate: DateTime(2100),
-                                  locale: Locale(
-                                      'ar', ''), // Arabic locale (optional)
+                                  locale: Locale('ar', ''),
                                 );
                                 if (selectedDate != null) {
-                                  // Update the TextField with the selected date
                                   deliveryDateController.text =
                                       "${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}";
                                 }
@@ -849,7 +854,6 @@ class _AddOrderState extends State<AddOrder> {
   bool isSaveButtonDisabled = false;
 
   void enableButton() {
-    // Enable the button after 1 minute
     Future.delayed(Duration(minutes: 1), () {
       setState(() {
         isSaveButtonDisabled = false;
@@ -872,17 +876,12 @@ class _AddOrderState extends State<AddOrder> {
   Future<void> _connectToAndroidDevice(String macAddress) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? macAddressPrinter = prefs.getString('mac_address_printer');
-
-    if (!mounted) return; // Ensure the widget is still in the tree
+    if (!mounted) return;
     setState(() {
       isProcessing = true;
     });
-
     try {
-      // If permissions are granted, proceed to get the bonded devices
       List<BluetoothDevice> devices = await bluetooth.getBondedDevices();
-
-      // Look for the device with the matching MAC address
       BluetoothDevice? targetDevice = devices.firstWhere(
         (d) => d.address == macAddress,
         orElse: () => BluetoothDevice("hazem", macAddressPrinter),
@@ -890,15 +889,9 @@ class _AddOrderState extends State<AddOrder> {
 
       if (targetDevice != null) {
         await bluetooth.connect(targetDevice);
-        if (!mounted) return; // Ensure the widget is still in the tree
-        // ScaffoldMessenger.of(context).showSnackBar(
-        //   SnackBar(content: Text("Connected to ${targetDevice.name}")),
-        // );
+        if (!mounted) return;
       } else {
-        if (!mounted) return; // Ensure the widget is still in the tree
-        // ScaffoldMessenger.of(context).showSnackBar(
-        //   SnackBar(content: Text("No device with MAC address $macAddress")),
-        // );
+        if (!mounted) return;
       }
     } catch (e) {
       if (mounted) {
@@ -1261,19 +1254,12 @@ $invoiceHeader
     DateTime? pickedDate = await showDatePicker(
         context: context,
         initialDate: DateTime.now(),
-        firstDate: DateTime(
-            2000), //DateTime.now() - not to allow to choose before today.
+        firstDate: DateTime(2000),
         lastDate: DateTime(2101));
-
     if (pickedDate != null) {
-      // print(pickedDate); //pickedDate output format => 2021-03-10 00:00:00.000
       String formattedDate = DateFormat('yyyy-MM-dd').format(pickedDate);
-      // print(
-      //     formattedDate); //formatted date output using intl package =>  2021-03-16
-      //you can implement different kind of Date Format here according to your requirement
-
       setState(() {
-        dateinput.text = formattedDate; //set output date to TextField value.
+        dateinput.text = formattedDate;
       });
     } else {
       // print("Date is not selected");
@@ -1287,323 +1273,510 @@ $invoiceHeader
   TextEditingController deliveryDateController = TextEditingController();
   TextEditingController NotesController = TextEditingController();
   send(pdf) async {
-    final cartProvider = Provider.of<CartProvider>(context, listen: false);
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    var now = DateTime.now();
-    var formatterDate = DateFormat('yy-MM-dd');
-    var formatterTime = DateFormat('kk:mm:ss');
-    String actualDate = formatterDate.format(now);
-    String actualTime = formatterTime.format(now);
-    int? company_id = prefs.getInt('company_id');
-    int? salesman_id = prefs.getInt('salesman_id');
-    String? customerPhone = prefs.getString('phone');
-    String? macAddressPrinter = prefs.getString('mac_address_printer');
-    String? invoiceHeader = prefs.getString('invoice_header');
-    String? shopNo = prefs.getString('shop_no');
-    String? type = prefs.getString('type');
-    String? senderName = prefs.getString('sender_name');
-    String? store_id_order = prefs.getString('store_id') ?? "1";
-    String? cash = prefs.getString('cash') ?? "no";
-    String? _deviceId = prefs.getString('device_id') ?? "";
-    List<Map<String, dynamic>> productsArray = cartProvider.getProductsArray();
-    String jsonData = jsonEncode(productsArray);
-    List<dynamic> parsedData = jsonDecode(jsonData);
-    List ProductsIDarray = [];
-    List ProductsNamearray = [];
-    List qtyArray = [];
-    List priceArray = [];
-    List productBarcodeArray = [];
-    List ponus1Array = [];
-    List ponus2Array = [];
-    List discountArray = [];
-    List totalArray = [];
-    List notesArray = [];
-    List colorArray = [];
-    List<InvoiceItem> fatoraItems = [];
-    for (int i = 0; i < parsedData.length; i++) {
-      ProductsIDarray.add(parsedData[i]["product_id"]);
-      ProductsNamearray.add(parsedData[i]["name"]);
-      priceArray.add(parsedData[i]["price"]);
-      colorArray.add(parsedData[i]["color"].toString());
-      qtyArray.add(parsedData[i]["quantity"]);
-      productBarcodeArray.add(parsedData[i]["productBarcode"]);
-      ponus1Array.add(parsedData[i]["ponus1"]);
-      ponus2Array.add(0);
-      discountArray.add(parsedData[i]["discount"]);
-      totalArray.add(0);
-      notesArray.add(parsedData[i]["notes"]);
-      fatoraItems.add(
-        InvoiceItem(
-          name: parsedData[i]["name"],
-          bonus: parsedData[i]["ponus1"].toString(),
-          quantity: parsedData[i]["quantity"],
-          price: parsedData[i]["price"],
-          total: parsedData[i]["quantity"] * parsedData[i]["price"],
-        ),
-      );
-    }
-    var url = type == "quds" ? AppLink.addOrderQuds : AppLink.addOrderVansale;
-    var request = new http.MultipartRequest("POST", Uri.parse(url));
-    for (int i = 0; i < ProductsIDarray.length; i++) {
-      request.fields['product_id[$i]'] = ProductsIDarray[i].toString();
-    }
-    for (int i = 0; i < colorArray.length; i++) {
-      request.fields['color_name[$i]'] = colorArray[i].toString();
-    }
-    for (int i = 0; i < ProductsNamearray.length; i++) {
-      request.fields['product_name[$i]'] = ProductsNamearray[i].toString();
-    }
-    for (int i = 0; i < priceArray.length; i++) {
-      request.fields['p_price[$i]'] = priceArray[i].toString();
-    }
-    for (int i = 0; i < qtyArray.length; i++) {
-      request.fields['p_quantity[$i]'] = qtyArray[i].toString();
-    }
-    for (int i = 0; i < productBarcodeArray.length; i++) {
-      request.fields['product_barcode[$i]'] = productBarcodeArray[i].toString();
-    }
-    for (int i = 0; i < ponus1Array.length; i++) {
-      request.fields['bonus1[$i]'] = ponus1Array[i].toString();
-    }
-    for (int i = 0; i < ponus2Array.length; i++) {
-      request.fields['bonus2[$i]'] = ponus2Array[i].toString();
-    }
-    for (int i = 0; i < discountArray.length; i++) {
-      request.fields['discount[$i]'] = discountArray[i].toString();
-    }
-    for (int i = 0; i < notesArray.length; i++) {
-      request.fields['notes[$i]'] = notesArray[i].toString();
-    }
-    request.fields['f_date'] = actualDate.toString();
-    request.fields['f_value'] = valueafterController.text == ""
-        ? valueController.text
-        : valueafterController.text;
-    request.fields['device_id'] = _deviceId.toString();
-    request.fields['customer_id'] = widget.id.toString();
-    request.fields['company_id'] = company_id.toString();
-    request.fields['salesman_id'] = salesman_id.toString();
-    if (type == "vansale") {
-      LocationData? currentLocation;
-      var location = new Location();
-      try {
-        currentLocation = await location.getLocation();
-      } on Exception {
-        currentLocation = null;
+    if (isOnline) {
+      final cartProvider = Provider.of<CartProvider>(context, listen: false);
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      var now = DateTime.now();
+      var formatterDate = DateFormat('yy-MM-dd');
+      var formatterTime = DateFormat('kk:mm:ss');
+      String actualDate = formatterDate.format(now);
+      String actualTime = formatterTime.format(now);
+      int? company_id = prefs.getInt('company_id');
+      int? salesman_id = prefs.getInt('salesman_id');
+      String? customerPhone = prefs.getString('phone');
+      String? macAddressPrinter = prefs.getString('mac_address_printer');
+      String? invoiceHeader = prefs.getString('invoice_header');
+      String? shopNo = prefs.getString('shop_no');
+      String? type = prefs.getString('type');
+      String? senderName = prefs.getString('sender_name');
+      String? store_id_order = prefs.getString('store_id') ?? "1";
+      String? cash = prefs.getString('cash') ?? "no";
+      String? _deviceId = prefs.getString('device_id') ?? "";
+      List<Map<String, dynamic>> productsArray =
+          cartProvider.getProductsArray();
+      String jsonData = jsonEncode(productsArray);
+      List<dynamic> parsedData = jsonDecode(jsonData);
+      List ProductsIDarray = [];
+      List ProductsNamearray = [];
+      List qtyArray = [];
+      List priceArray = [];
+      List productBarcodeArray = [];
+      List ponus1Array = [];
+      List ponus2Array = [];
+      List discountArray = [];
+      List totalArray = [];
+      List notesArray = [];
+      List colorArray = [];
+      List<InvoiceItem> fatoraItems = [];
+      for (int i = 0; i < parsedData.length; i++) {
+        ProductsIDarray.add(parsedData[i]["product_id"]);
+        ProductsNamearray.add(parsedData[i]["name"]);
+        priceArray.add(parsedData[i]["price"]);
+        colorArray.add(parsedData[i]["color"].toString());
+        qtyArray.add(parsedData[i]["quantity"]);
+        productBarcodeArray.add(parsedData[i]["productBarcode"]);
+        ponus1Array.add(parsedData[i]["ponus1"]);
+        ponus2Array.add(0);
+        discountArray.add(parsedData[i]["discount"]);
+        totalArray.add(0);
+        notesArray.add(parsedData[i]["notes"]);
+        fatoraItems.add(
+          InvoiceItem(
+            name: parsedData[i]["name"],
+            bonus: parsedData[i]["ponus1"].toString(),
+            quantity: parsedData[i]["quantity"],
+            discount: double.parse(parsedData[i]["discount"].toString()),
+            price: parsedData[i]["price"],
+            total: parsedData[i]["quantity"] * parsedData[i]["price"],
+          ),
+        );
       }
-      request.fields['lattiude'] = currentLocation!.latitude.toString();
-      request.fields['longitude'] = currentLocation.longitude.toString();
-    } else {
-      request.fields['lattiude'] = "0.0";
-      request.fields['longitude'] = "0.0";
-    }
-    request.fields['cash'] = orders.toString() == "true" ? "true" : "false";
-    request.fields['f_code'] = "1";
-    request.fields['f_discount'] =
-        DiscountController.text == "" ? "0" : DiscountController.text;
-    request.fields['store_id'] = store_id_order.toString();
-    request.fields['delivery_date'] =
-        deliveryDateController.text == "" ? "" : deliveryDateController.text;
-    request.fields['f_time'] = actualTime.toString();
-    request.fields['note'] = NotesController.text;
-    if (store_id_order == "") {
-      Navigator.of(context, rootNavigator: true).pop();
-      showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            content: Text("الرجاء اضافة رقم المخزن في صفحه تعريفات أوليه"),
-            actions: <Widget>[
-              InkWell(
-                onTap: () {
-                  Navigator.of(context).pop();
-                },
-                child: Text(
-                  'حسنا',
-                  style: TextStyle(color: Color(0xff34568B)),
+      var url = type == "quds" ? AppLink.addOrderQuds : AppLink.addOrderVansale;
+      var request = new http.MultipartRequest("POST", Uri.parse(url));
+      for (int i = 0; i < ProductsIDarray.length; i++) {
+        request.fields['product_id[$i]'] = ProductsIDarray[i].toString();
+      }
+      for (int i = 0; i < colorArray.length; i++) {
+        request.fields['color_name[$i]'] = colorArray[i].toString();
+      }
+      for (int i = 0; i < ProductsNamearray.length; i++) {
+        request.fields['product_name[$i]'] = ProductsNamearray[i].toString();
+      }
+      for (int i = 0; i < priceArray.length; i++) {
+        request.fields['p_price[$i]'] = priceArray[i].toString();
+      }
+      for (int i = 0; i < qtyArray.length; i++) {
+        request.fields['p_quantity[$i]'] = qtyArray[i].toString();
+      }
+      for (int i = 0; i < productBarcodeArray.length; i++) {
+        request.fields['product_barcode[$i]'] =
+            productBarcodeArray[i].toString();
+      }
+      for (int i = 0; i < ponus1Array.length; i++) {
+        request.fields['bonus1[$i]'] = ponus1Array[i].toString();
+      }
+      for (int i = 0; i < ponus2Array.length; i++) {
+        request.fields['bonus2[$i]'] = ponus2Array[i].toString();
+      }
+      for (int i = 0; i < discountArray.length; i++) {
+        request.fields['discount[$i]'] = discountArray[i].toString();
+      }
+      for (int i = 0; i < notesArray.length; i++) {
+        request.fields['notes[$i]'] = notesArray[i].toString();
+      }
+      request.fields['f_date'] = actualDate.toString();
+      request.fields['f_value'] = valueafterController.text == ""
+          ? valueController.text
+          : valueafterController.text;
+      request.fields['device_id'] = _deviceId.toString();
+      request.fields['customer_id'] = widget.id.toString();
+      request.fields['company_id'] = company_id.toString();
+      request.fields['salesman_id'] = salesman_id.toString();
+      if (type == "vansale") {
+        LocationData? currentLocation;
+        var location = new Location();
+        try {
+          currentLocation = await location.getLocation();
+        } on Exception {
+          currentLocation = null;
+        }
+        request.fields['lattiude'] = currentLocation!.latitude.toString();
+        request.fields['longitude'] = currentLocation.longitude.toString();
+      } else {
+        request.fields['lattiude'] = "0.0";
+        request.fields['longitude'] = "0.0";
+      }
+      request.fields['cash'] = orders.toString() == "true" ? "true" : "false";
+      request.fields['f_code'] = "1";
+      request.fields['f_discount'] =
+          DiscountController.text == "" ? "0" : DiscountController.text;
+      request.fields['store_id'] = store_id_order.toString();
+      request.fields['delivery_date'] =
+          deliveryDateController.text == "" ? "" : deliveryDateController.text;
+      request.fields['f_time'] = actualTime.toString();
+      request.fields['note'] = NotesController.text;
+      if (store_id_order == "") {
+        Navigator.of(context, rootNavigator: true).pop();
+        showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              content: Text("الرجاء اضافة رقم المخزن في صفحه تعريفات أوليه"),
+              actions: <Widget>[
+                InkWell(
+                  onTap: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: Text(
+                    'حسنا',
+                    style: TextStyle(color: Color(0xff34568B)),
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
-      );
-    } else {
-      var headers = {'ContentType': 'application/json'};
-      request.headers.addAll(headers);
-      var response = await request.send();
-      response.stream.transform(utf8.decoder).listen((value) async {
-        Map valueMap = json.decode(value);
-        if (valueMap['status'].toString() == 'true') {
-          if (senderName.toString() != "") {
-            showDialog(
-              context: context,
-              builder: (BuildContext context) {
-                return AlertDialog(
-                  content: Text('هل تريد ارسال رسالة SMS ?'),
-                  actions: <Widget>[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        InkWell(
-                          onTap: () {
-                            Navigator.of(context, rootNavigator: true).pop();
-                            Fluttertoast.showToast(
-                                msg: "تم اضافة الفاتوره بنجاح",
-                                backgroundColor: Colors.green,
-                                fontSize: 18);
-                            cartProvider.clearCart();
-                            Navigator.pop(context);
-                            sendSMS(
-                                message:
-                                    "شكرا لشرائك بمبلغ ${valueafterController.text == "" ? valueController.text : valueafterController.text}",
-                                phoneNumber: customerPhone.toString(),
-                                senderName: senderName.toString());
-                            pdf;
-                            Navigator.pop(context);
-                            Navigator.pop(context);
-                            Navigator.pop(context);
-                          },
-                          child: Container(
-                            width: 100,
-                            height: 40,
-                            decoration: BoxDecoration(
-                                color: Main_Color,
-                                borderRadius: BorderRadius.circular(10)),
-                            child: Center(
-                              child: Text(
-                                "نعم",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white),
-                              ),
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () {
-                            Navigator.of(context, rootNavigator: true).pop();
-                            Fluttertoast.showToast(
-                                msg: "تم اضافة الفاتوره بنجاح",
-                                backgroundColor: Colors.green,
-                                fontSize: 18);
-                            cartProvider.clearCart();
-
-                            Navigator.pop(context);
-                            pdf;
-                            Navigator.pop(context);
-                            Navigator.pop(context);
-                            Navigator.pop(context);
-                            Navigator.pop(context);
-                          },
-                          child: Container(
-                            width: 100,
-                            height: 40,
-                            decoration: BoxDecoration(
-                                color: Main_Color,
-                                borderRadius: BorderRadius.circular(10)),
-                            child: Center(
-                              child: Text(
-                                "لا",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                );
-              },
+              ],
             );
-            if (pdf.toString() == "nothing") {
-              await _printInvoice(
-                  userType: type.toString(),
-                  macAddress: macAddressPrinter.toString(),
-                  items: fatoraItems,
-                  customerName: widget.customer_name.toString(),
-                  date: actualDate.toString(),
-                  time: actualTime.toString(),
-                  invoiceHeader: invoiceHeader.toString(),
-                  discount: DiscountController.text == ""
-                      ? "0"
-                      : DiscountController.text,
-                  finalTotal: valueafterController.text == ""
-                      ? valueController.text
-                      : valueafterController.text,
-                  invoiceNumber: type.toString() == "quds"
-                      ? valueMap["fatora"]["id"].toString()
-                      : valueMap["fatora"]["fatora_no"].toString(),
-                  salesManNumber: salesman_id.toString(),
-                  licensedOperator: shopNo.toString());
-              if (type != "quds") {
-                updatePrintedValue(valueMap["fatora"]["id"].toString(), "1");
+          },
+        );
+      } else {
+        var headers = {'ContentType': 'application/json'};
+        request.headers.addAll(headers);
+        var response = await request.send();
+        response.stream.transform(utf8.decoder).listen((value) async {
+          Map valueMap = json.decode(value);
+          if (valueMap['status'].toString() == 'true') {
+            if (senderName.toString() != "") {
+              showDialog(
+                context: context,
+                builder: (BuildContext context) {
+                  return AlertDialog(
+                    content: Text('هل تريد ارسال رسالة SMS ?'),
+                    actions: <Widget>[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          InkWell(
+                            onTap: () {
+                              Navigator.of(context, rootNavigator: true).pop();
+                              Fluttertoast.showToast(
+                                  msg: "تم اضافة الفاتوره بنجاح",
+                                  backgroundColor: Colors.green,
+                                  fontSize: 18);
+                              cartProvider.clearCart();
+                              Navigator.pop(context);
+                              sendSMS(
+                                  message:
+                                      "شكرا لشرائك بمبلغ ${valueafterController.text == "" ? valueController.text : valueafterController.text}",
+                                  phoneNumber: customerPhone.toString(),
+                                  senderName: senderName.toString());
+                              pdf;
+                              Navigator.pop(context);
+                              Navigator.pop(context);
+                              Navigator.pop(context);
+                            },
+                            child: Container(
+                              width: 100,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                  color: Main_Color,
+                                  borderRadius: BorderRadius.circular(10)),
+                              child: Center(
+                                child: Text(
+                                  "نعم",
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () {
+                              Navigator.of(context, rootNavigator: true).pop();
+                              Fluttertoast.showToast(
+                                  msg: "تم اضافة الفاتوره بنجاح",
+                                  backgroundColor: Colors.green,
+                                  fontSize: 18);
+                              cartProvider.clearCart();
+
+                              Navigator.pop(context);
+                              pdf;
+                              Navigator.pop(context);
+                              Navigator.pop(context);
+                              Navigator.pop(context);
+                              Navigator.pop(context);
+                            },
+                            child: Container(
+                              width: 100,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                  color: Main_Color,
+                                  borderRadius: BorderRadius.circular(10)),
+                              child: Center(
+                                child: Text(
+                                  "لا",
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              );
+              if (pdf.toString() == "nothing") {
+                await _printInvoice(
+                    userType: type.toString(),
+                    macAddress: macAddressPrinter.toString(),
+                    items: fatoraItems,
+                    customerName: widget.customer_name.toString(),
+                    date: actualDate.toString(),
+                    time: actualTime.toString(),
+                    invoiceHeader: invoiceHeader.toString(),
+                    discount: DiscountController.text == ""
+                        ? "0"
+                        : DiscountController.text,
+                    finalTotal: valueafterController.text == ""
+                        ? valueController.text
+                        : valueafterController.text,
+                    invoiceNumber: type.toString() == "quds"
+                        ? valueMap["fatora"]["id"].toString()
+                        : valueMap["fatora"]["fatora_no"].toString(),
+                    salesManNumber: salesman_id.toString(),
+                    licensedOperator: shopNo.toString());
+                if (type != "quds") {
+                  updatePrintedValue(valueMap["fatora"]["id"].toString(), "1");
+                }
+              }
+            } else {
+              Navigator.of(context, rootNavigator: true).pop();
+              type.toString() == "quds"
+                  ? Fluttertoast.showToast(
+                      msg: "تم اضافة الطلبية بنجاح",
+                      backgroundColor: Colors.green,
+                      fontSize: 18)
+                  : Fluttertoast.showToast(
+                      msg: "تم اضافة الفاتوره بنجاح",
+                      backgroundColor: Colors.green,
+                      fontSize: 18);
+              cartProvider.clearCart();
+              pdf;
+              Navigator.pop(context);
+              Navigator.pop(context);
+              Navigator.pop(context);
+              Navigator.pop(context);
+              if (pdf.toString() == "nothing") {
+                await _printInvoice(
+                    userType: type.toString(),
+                    macAddress: macAddressPrinter.toString(),
+                    items: fatoraItems,
+                    customerName: widget.customer_name.toString(),
+                    date: actualDate.toString(),
+                    time: actualTime.toString(),
+                    invoiceHeader: invoiceHeader.toString(),
+                    discount: DiscountController.text == ""
+                        ? "0"
+                        : DiscountController.text,
+                    finalTotal: valueafterController.text == ""
+                        ? valueController.text
+                        : valueafterController.text,
+                    invoiceNumber: type.toString() == "quds"
+                        ? valueMap["fatora"]["id"].toString()
+                        : valueMap["fatora"]["fatora_no"].toString(),
+                    salesManNumber: salesman_id.toString(),
+                    licensedOperator: shopNo.toString());
+                if (type != "quds") {
+                  updatePrintedValue(valueMap["fatora"]["id"].toString(), "1");
+                }
+              }
+            }
+            addHistory(widget.id, "1");
+            if (!isOnline) {
+              final cartProvider =
+                  Provider.of<CartProvider>(context, listen: false);
+              for (int i = 0; i < qtyArray.length; i++) {
+                double quantity = 0.0;
+                if (qtyArray[i].toString().isNotEmpty) {
+                  quantity = double.parse(qtyArray[i].toString()) +
+                      double.parse(ponus1Array[i].toString());
+                } else {
+                  quantity = 0.0;
+                }
+                cartProvider.updateCartItemQuantity(
+                    int.parse(ProductsIDarray[i].toString()), quantity);
+                print("success");
               }
             }
           } else {
             Navigator.of(context, rootNavigator: true).pop();
-            type.toString() == "quds"
-                ? Fluttertoast.showToast(
-                    msg: "تم اضافة الطلبية بنجاح",
-                    backgroundColor: Colors.green,
-                    fontSize: 18)
-                : Fluttertoast.showToast(
-                    msg: "تم اضافة الفاتوره بنجاح",
-                    backgroundColor: Colors.green,
-                    fontSize: 18);
-            cartProvider.clearCart();
-            pdf;
-            Navigator.pop(context);
-            Navigator.pop(context);
-            Navigator.pop(context);
-            Navigator.pop(context);
-            if (pdf.toString() == "nothing") {
-              await _printInvoice(
-                  userType: type.toString(),
-                  macAddress: macAddressPrinter.toString(),
-                  items: fatoraItems,
-                  customerName: widget.customer_name.toString(),
-                  date: actualDate.toString(),
-                  time: actualTime.toString(),
-                  invoiceHeader: invoiceHeader.toString(),
-                  discount: DiscountController.text == ""
-                      ? "0"
-                      : DiscountController.text,
-                  finalTotal: valueafterController.text == ""
-                      ? valueController.text
-                      : valueafterController.text,
-                  invoiceNumber: type.toString() == "quds"
-                      ? valueMap["fatora"]["id"].toString()
-                      : valueMap["fatora"]["fatora_no"].toString(),
-                  salesManNumber: salesman_id.toString(),
-                  licensedOperator: shopNo.toString());
-              if (type != "quds") {
-                updatePrintedValue(valueMap["fatora"]["id"].toString(), "1");
-              }
-            }
+            print('failed');
           }
-          addHistory(widget.id, "1");
-          if (!isOnline) {
-            final cartProvider =
-                Provider.of<CartProvider>(context, listen: false);
-            for (int i = 0; i < qtyArray.length; i++) {
-              double quantity = 0.0;
-              if (qtyArray[i].toString().isNotEmpty) {
-                quantity = double.parse(qtyArray[i].toString()) +
-                    double.parse(ponus1Array[i].toString());
-              } else {
-                quantity = 0.0;
-              }
-              cartProvider.updateCartItemQuantity(
-                  int.parse(ProductsIDarray[i].toString()), quantity);
-              print("success");
-            }
-          }
-        } else {
-          Navigator.of(context, rootNavigator: true).pop();
-          print('failed');
+        });
+      }
+    } else {
+      final dbHelper = CartDatabaseHelper();
+      final cartProvider = Provider.of<CartProvider>(context, listen: false);
+      List<CartItem> cartItems = cartProvider.cartItems;
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      int? customerId = prefs.getInt('customer_id');
+      String storeId = prefs.getString('store_id') ?? "1";
+
+      var now = DateTime.now();
+      String orderDate = DateFormat('yyyy-MM-dd').format(now);
+      String orderTime = DateFormat('HH:mm:ss').format(now);
+      if (type == "quds") {
+        OrderModel order = OrderModel(
+          deliveryDate: deliveryDateController.text,
+          customerId: widget.id.toString(),
+          storeId: storeId,
+          totalAmount: double.parse(valueafterController.text == ""
+              ? valueController.text
+              : valueafterController.text),
+          discount: double.parse(
+              DiscountController.text == "" ? "0" : DiscountController.text),
+          cashPaid: double.parse(valueafterController.text == ""
+              ? valueController.text
+              : valueafterController.text),
+          orderDate: orderDate,
+          orderTime: orderTime,
+          status: "pending",
+        );
+        int orderId = await dbHelper.insertOrder(order);
+        List<OrderItemModel> orderItems = cartItems.map((cartItem) {
+          return OrderItemModel(
+            bonus1: cartItem.ponus1.toString(),
+            bonus2: cartItem.ponus2.toString(),
+            orderId: orderId,
+            productId: cartItem.productId.toString(),
+            productName: cartItem.name,
+            quantity: cartItem.quantity,
+            price: cartItem.price,
+            discount: cartItem.discount,
+            total: cartItem.quantity * cartItem.price,
+            color: cartItem.color.toString(),
+            barcode: cartItem.productBarcode.toString(),
+          );
+        }).toList();
+        await dbHelper.insertOrderItems(orderId, orderItems);
+        OrderArchiveModel orderArchive = OrderArchiveModel(
+          deliveryDate: deliveryDateController.text,
+          customerId: widget.id.toString(),
+          storeId: storeId,
+          totalAmount: double.parse(valueafterController.text == ""
+              ? valueController.text
+              : valueafterController.text),
+          discount: double.parse(
+              DiscountController.text == "" ? "0" : DiscountController.text),
+          cashPaid: double.parse(valueafterController.text == ""
+              ? valueController.text
+              : valueafterController.text),
+          orderDate: orderDate,
+          orderTime: orderTime,
+          status: "pending",
+        );
+        int orderIdArchive = await dbHelper.insertOrderArchive(orderArchive);
+
+        List<OrderItemArchiveModel> orderItemsArchive =
+            cartItems.map((cartItem) {
+          return OrderItemArchiveModel(
+            orderId: orderId,
+            bonus1: cartItem.ponus1.toString(),
+            bonus2: cartItem.ponus2.toString(),
+            productId: cartItem.productId.toString(),
+            productName: cartItem.name,
+            quantity: cartItem.quantity,
+            price: cartItem.price,
+            discount: cartItem.discount,
+            total: cartItem.quantity * cartItem.price,
+            color: cartItem.color.toString(),
+            barcode: cartItem.productBarcode.toString(),
+          );
+        }).toList();
+        await dbHelper.insertOrderItemsArchive(
+            orderIdArchive, orderItemsArchive);
+        print("Done");
+      } else {
+        LocationData? currentLocation;
+        var location = new Location();
+        try {
+          currentLocation = await location.getLocation();
+        } on Exception {
+          currentLocation = null;
         }
-      });
+
+        OrderVansaleModel order = OrderVansaleModel(
+          deliveryDate: deliveryDateController.text,
+          latitude: currentLocation!.latitude.toString(),
+          longitude: currentLocation.longitude.toString(),
+          customerId: widget.id.toString(),
+          storeId: storeId,
+          totalAmount: double.parse(valueafterController.text == ""
+              ? valueController.text
+              : valueafterController.text),
+          discount: double.parse(
+              DiscountController.text == "" ? "0" : DiscountController.text),
+          cashPaid: double.parse(valueafterController.text == ""
+              ? valueController.text
+              : valueafterController.text),
+          orderDate: orderDate,
+          orderTime: orderTime,
+          status: "pending",
+        );
+        int orderId = await dbHelper.insertOrderVansale(order);
+        List<OrderItemVansaleModel> orderItems = cartItems.map((cartItem) {
+          return OrderItemVansaleModel(
+            orderId: orderId,
+            bonus1: cartItem.ponus1.toString(),
+            bonus2: cartItem.ponus2.toString(),
+            productId: cartItem.productId.toString(),
+            productName: cartItem.name,
+            quantity: cartItem.quantity,
+            price: cartItem.price,
+            discount: cartItem.discount,
+            total: cartItem.quantity * cartItem.price,
+            color: cartItem.color.toString(),
+            barcode: cartItem.productBarcode.toString(),
+          );
+        }).toList();
+        await dbHelper.insertOrderItemsVansale(orderId, orderItems);
+        OrderVansaleArchiveModel orderVansaleArchive = OrderVansaleArchiveModel(
+          deliveryDate: deliveryDateController.text,
+          latitude: currentLocation!.latitude.toString(),
+          longitude: currentLocation.longitude.toString(),
+          customerId: widget.id.toString(),
+          storeId: storeId,
+          totalAmount: double.parse(valueafterController.text == ""
+              ? valueController.text
+              : valueafterController.text),
+          discount: double.parse(
+              DiscountController.text == "" ? "0" : DiscountController.text),
+          cashPaid: double.parse(valueafterController.text == ""
+              ? valueController.text
+              : valueafterController.text),
+          orderDate: orderDate,
+          orderTime: orderTime,
+          status: "pending",
+        );
+        int orderIdVansaleArchive =
+            await dbHelper.insertOrderVansaleArchive(orderVansaleArchive);
+        List<OrderItemVansaleArchiveModel> orderItemsVansaleArchive =
+            cartItems.map((cartItem) {
+          return OrderItemVansaleArchiveModel(
+            orderId: orderId,
+            bonus1: cartItem.ponus1.toString(),
+            bonus2: cartItem.ponus2.toString(),
+            productId: cartItem.productId.toString(),
+            productName: cartItem.name,
+            quantity: cartItem.quantity,
+            price: cartItem.price,
+            discount: cartItem.discount,
+            total: cartItem.quantity * cartItem.price,
+            color: cartItem.color.toString(),
+            barcode: cartItem.productBarcode.toString(),
+          );
+        }).toList();
+        await dbHelper.insertOrderItemsVansaleArchive(
+            orderId, orderItemsVansaleArchive);
+      }
+
+      Navigator.of(context, rootNavigator: true).pop();
+      type.toString() == "quds"
+          ? Fluttertoast.showToast(
+              msg: "تم اضافة الطلبية بنجاح",
+              backgroundColor: Colors.green,
+              fontSize: 18)
+          : Fluttertoast.showToast(
+              msg: "تم اضافة الفاتوره بنجاح",
+              backgroundColor: Colors.green,
+              fontSize: 18);
+      cartProvider.clearCart();
+      pdf;
+      Navigator.pop(context);
+      Navigator.pop(context);
+      Navigator.pop(context);
+      Navigator.pop(context);
     }
   }
 
@@ -1659,7 +1832,7 @@ $invoiceHeader
           child: pw.Directionality(
             textDirection: pw.TextDirection.rtl,
             child: pw.Text(
-              "طلبية مبيعات",
+              "تسعيرة",
               style: pw.TextStyle(fontSize: 20),
             ),
           ),
@@ -1845,6 +2018,8 @@ $invoiceHeader
       itemCount: cartItems.length,
       itemBuilder: (context, index) {
         var item = cartItems[index];
+        bool hasLength = false;
+
         double total = 0.0;
         if (item.discount == 0.0) {
           total = item.price * item.quantity;
@@ -1854,8 +2029,30 @@ $invoiceHeader
               (1 - (double.parse(item.discount.toString()) / 100));
         }
 
+        // Word wrap logic for Arabic names (avoids cutting words)
+        List<String> nameLines = [];
+        String remainingName = item.name;
+        int maxCharsPerLine = 15; // Adjust based on font size
+
+        List<String> words = remainingName.split(' '); // Split by spaces
+        String currentLine = "";
+
+        for (var word in words) {
+          if ((currentLine.length + word.length) <= maxCharsPerLine) {
+            currentLine += (currentLine.isEmpty ? "" : " ") + word;
+          } else {
+            nameLines.add(currentLine);
+            currentLine = word;
+          }
+        }
+        if (currentLine.isNotEmpty) {
+          nameLines.add(currentLine);
+        }
+
+        double rowHeight = 25.0 + (nameLines.length * 25.0);
+
         return pw.Container(
-          height: 40,
+          height: rowHeight,
           decoration: pw.BoxDecoration(
             border: pw.Border.all(color: PdfColors.grey400),
           ),
@@ -1866,8 +2063,7 @@ $invoiceHeader
                 child: pw.Container(
                   decoration: pw.BoxDecoration(
                     border: pw.Border(
-                      left: pw.BorderSide(color: PdfColors.grey400),
-                    ),
+                        left: pw.BorderSide(color: PdfColors.grey400)),
                   ),
                   child: pw.Center(
                     child: pw.Text(
@@ -1883,8 +2079,7 @@ $invoiceHeader
                   child: pw.Container(
                     decoration: pw.BoxDecoration(
                       border: pw.Border(
-                        left: pw.BorderSide(color: PdfColors.grey400),
-                      ),
+                          left: pw.BorderSide(color: PdfColors.grey400)),
                     ),
                     child: pw.Center(
                       child: pw.Text(
@@ -1899,12 +2094,11 @@ $invoiceHeader
                 child: pw.Container(
                   decoration: pw.BoxDecoration(
                     border: pw.Border(
-                      left: pw.BorderSide(color: PdfColors.grey400),
-                    ),
+                        left: pw.BorderSide(color: PdfColors.grey400)),
                   ),
                   child: pw.Center(
                     child: pw.Text(
-                      "${item.price}",
+                      item.price.toStringAsFixed(2), // ✅ Two decimal places
                       style: pw.TextStyle(fontSize: 17),
                     ),
                   ),
@@ -1916,8 +2110,7 @@ $invoiceHeader
                   child: pw.Container(
                     decoration: pw.BoxDecoration(
                       border: pw.Border(
-                        left: pw.BorderSide(color: PdfColors.grey400),
-                      ),
+                          left: pw.BorderSide(color: PdfColors.grey400)),
                     ),
                     child: pw.Center(
                       child: pw.Text(
@@ -1932,12 +2125,11 @@ $invoiceHeader
                 child: pw.Container(
                   decoration: pw.BoxDecoration(
                     border: pw.Border(
-                      left: pw.BorderSide(color: PdfColors.grey400),
-                    ),
+                        left: pw.BorderSide(color: PdfColors.grey400)),
                   ),
                   child: pw.Center(
                     child: pw.Text(
-                      "${item.quantity}",
+                      item.quantity.toStringAsFixed(2), // ✅ Two decimal places
                       style: pw.TextStyle(fontSize: 17),
                     ),
                   ),
@@ -1948,15 +2140,20 @@ $invoiceHeader
                 child: pw.Container(
                   decoration: pw.BoxDecoration(
                     border: pw.Border(
-                      left: pw.BorderSide(color: PdfColors.grey400),
-                    ),
+                        left: pw.BorderSide(color: PdfColors.grey400)),
                   ),
                   child: pw.Directionality(
                     textDirection: pw.TextDirection.rtl,
                     child: pw.Center(
-                      child: pw.Text(
-                        "${item.name}",
-                        style: pw.TextStyle(fontSize: 17),
+                      child: pw.Column(
+                        mainAxisSize: pw.MainAxisSize.min,
+                        children: nameLines.map((line) {
+                          return pw.Text(
+                            line,
+                            style: pw.TextStyle(
+                                fontSize: 14), // Adjusted for multiline
+                          );
+                        }).toList(),
                       ),
                     ),
                   ),
@@ -1976,9 +2173,11 @@ $invoiceHeader
           children: [
             pw.SizedBox(height: 10),
             pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
-              pw.Text(NotesController.text,
-                  style: pw.TextStyle(
-                      fontWeight: pw.FontWeight.bold, fontSize: 17)),
+              pw.Directionality(
+                textDirection: pw.TextDirection.rtl,
+                child: pw.Text(NotesController.text,
+                    style: pw.TextStyle(fontSize: 17)),
+              ),
               pw.SizedBox(width: 5),
               pw.Directionality(
                   textDirection: pw.TextDirection.rtl,

@@ -8,12 +8,14 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../customer_details/customer_details.dart';
 
 class TotalCard extends StatefulWidget {
-  final name, phone, balance, id;
+  final name, phone, balance, id, lattitude, longitude;
   int index;
   TotalCard(
       {Key? key,
       required this.index,
       required this.id,
+      required this.lattitude,
+      required this.longitude,
       this.name,
       this.phone,
       required this.balance})
@@ -98,6 +100,8 @@ class _TotalCardState extends State<TotalCard> {
                           context,
                           MaterialPageRoute(
                               builder: (context) => CustomerDetails(
+                                    lattitude: widget.lattitude,
+                                    longitude: widget.longitude,
                                     edit: false,
                                     balance: widget.balance,
                                   )));

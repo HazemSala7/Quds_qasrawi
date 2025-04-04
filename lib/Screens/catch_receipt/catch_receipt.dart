@@ -9,6 +9,11 @@ import 'dart:convert';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:http/http.dart' as http;
 import 'package:permission_handler/permission_handler.dart';
+import 'package:quds_yaghmour/LocalDB/DataBase/DataBase.dart';
+import 'package:quds_yaghmour/LocalDB/Models/catch-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/catch-vansale-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/check-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/check-vansale-model.dart';
 import 'package:quds_yaghmour/Server/functions/functions.dart';
 import 'package:quds_yaghmour/Services/AppBar/appbar_back.dart';
 import 'package:pdf/pdf.dart';
@@ -1235,7 +1240,7 @@ class _CatchReceiptState extends State<CatchReceipt> {
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
-            content: Text('الرجء اضافة المجموع النقدي او شيك'),
+            content: Text('الرجاء اضافة المجموع النقدي او شيك'),
             actions: <Widget>[
               InkWell(
                 onTap: () {
@@ -1264,185 +1269,260 @@ class _CatchReceiptState extends State<CatchReceipt> {
       String? invoiceHeader = prefs.getString('invoice_header');
       String? shopNo = prefs.getString('shop_no');
       int? salesman_id = prefs.getInt('salesman_id');
-      String? store_id_order = prefs.getString('store_id');
+      String? store_id_order = prefs.getString('store_id') ?? "0";
       String? type = prefs.getString('type');
-      var url = type.toString() == "quds"
-          ? AppLink.addCatchReceiptQuds
-          : AppLink.vansaleAddCatchReceipt;
-      var request = new http.MultipartRequest("POST", Uri.parse(url));
-      request.fields['downloaded'] = "0";
-      request.fields['store_id'] = "1";
-      request.fields['customer_id'] = widget.id.toString();
-      request.fields['company_id'] = company_id.toString();
-      request.fields['salesman_id'] = salesman_id.toString();
-      request.fields['q_type'] = "qabd";
-      request.fields['cash'] =
-          CashController.text == "" ? "0" : CashController.text;
-      request.fields['discount'] =
-          DiscountController.text == "" ? "0" : DiscountController.text;
-      request.fields['notes'] =
-          NotesController.text == "" ? "-" : NotesController.text;
-      request.fields['q_date'] = actualDate.toString();
-      request.fields['q_time'] = actualTime.toString();
-      if (chk_no_array.isNotEmpty) {
-        request.fields['chks'] = chk_no_array.length.toString();
-        for (int i = 0; i < chk_no_array.length; i++) {
-          request.fields['chk_no[$i]'] = chk_no_array[i].toString();
-          request.fields['chk_value[$i]'] = value_array[i].toString();
-          request.fields['chk_date[$i]'] = date_array[i].toString();
-          request.fields['bank_no[$i]'] = bank_num_array[i].toString();
-          request.fields['bank_branch[$i]'] = bank_num_array[i].toString();
-          request.fields['account_no[$i]'] = account_num_array[i].toString();
+      if (isOnline) {
+        var url = type.toString() == "quds"
+            ? AppLink.addCatchReceiptQuds
+            : AppLink.vansaleAddCatchReceipt;
+        var request = new http.MultipartRequest("POST", Uri.parse(url));
+        request.fields['downloaded'] = "0";
+        request.fields['store_id'] = store_id_order.toString();
+        request.fields['customer_id'] = widget.id.toString();
+        request.fields['company_id'] = company_id.toString();
+        request.fields['salesman_id'] = salesman_id.toString();
+        request.fields['q_type'] = "qabd";
+        request.fields['cash'] =
+            CashController.text == "" ? "0" : CashController.text;
+        request.fields['discount'] =
+            DiscountController.text == "" ? "0" : DiscountController.text;
+        request.fields['notes'] =
+            NotesController.text == "" ? "-" : NotesController.text;
+        request.fields['q_date'] = actualDate.toString();
+        request.fields['q_time'] = actualTime.toString();
+        if (chk_no_array.isNotEmpty) {
+          request.fields['chks'] = chk_no_array.length.toString();
+          for (int i = 0; i < chk_no_array.length; i++) {
+            request.fields['chk_no[$i]'] = chk_no_array[i].toString();
+            request.fields['chk_value[$i]'] = value_array[i].toString();
+            request.fields['chk_date[$i]'] = date_array[i].toString();
+            request.fields['bank_no[$i]'] = bank_num_array[i].toString();
+            request.fields['bank_branch[$i]'] = bank_num_array[i].toString();
+            request.fields['account_no[$i]'] = account_num_array[i].toString();
+          }
         }
-      }
 
-      var response = await request.send();
-      response.stream.transform(utf8.decoder).listen((value) async {
-        Map valueMap = json.decode(value);
-        if (valueMap['message'].toString() ==
-            'Catch Receipt created successfully') {
-          if (senderName.toString() != "" || senderName!.isNotEmpty) {
-            showDialog(
-              context: context,
-              builder: (BuildContext context) {
-                return AlertDialog(
-                  content: Text('هل تريد ارسال رسالة SMS ?'),
-                  actions: <Widget>[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        InkWell(
-                          onTap: () {
-                            Navigator.of(context, rootNavigator: true).pop();
-                            Fluttertoast.showToast(
-                              msg: "تم اضافة سند القبض بنجاح",
-                            );
+        var response = await request.send();
+        response.stream.transform(utf8.decoder).listen((value) async {
+          Map valueMap = json.decode(value);
+          if (valueMap['message'].toString() ==
+              'Catch Receipt created successfully') {
+            if (senderName.toString() != "" || senderName!.isNotEmpty) {
+              showDialog(
+                context: context,
+                builder: (BuildContext context) {
+                  return AlertDialog(
+                    content: Text('هل تريد ارسال رسالة SMS ?'),
+                    actions: <Widget>[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          InkWell(
+                            onTap: () {
+                              Navigator.of(context, rootNavigator: true).pop();
+                              Fluttertoast.showToast(
+                                msg: "تم اضافة سند القبض بنجاح",
+                              );
 
-                            pdf;
-                            Navigator.pop(context);
-                            sendSMS(
-                                message:
-                                    "شكرا لتسديدك مبلغ   ${MAINTOTAL.text}",
-                                phoneNumber: customerPhone.toString(),
-                                senderName: senderName.toString());
-                            Navigator.pop(context);
-                          },
-                          child: Container(
-                            width: 100,
-                            height: 40,
-                            decoration: BoxDecoration(
-                                color: Main_Color,
-                                borderRadius: BorderRadius.circular(10)),
-                            child: Center(
-                              child: Text(
-                                "نعم",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white),
+                              pdf;
+                              Navigator.pop(context);
+                              sendSMS(
+                                  message:
+                                      "شكرا لتسديدك مبلغ   ${MAINTOTAL.text}",
+                                  phoneNumber: customerPhone.toString(),
+                                  senderName: senderName.toString());
+                              Navigator.pop(context);
+                            },
+                            child: Container(
+                              width: 100,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                  color: Main_Color,
+                                  borderRadius: BorderRadius.circular(10)),
+                              child: Center(
+                                child: Text(
+                                  "نعم",
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        InkWell(
-                          onTap: () {
-                            Navigator.pop(context);
-                            Navigator.pop(context);
-                          },
-                          child: Container(
-                            width: 100,
-                            height: 40,
-                            decoration: BoxDecoration(
-                                color: Main_Color,
-                                borderRadius: BorderRadius.circular(10)),
-                            child: Center(
-                              child: Text(
-                                "لا",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white),
+                          InkWell(
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.pop(context);
+                            },
+                            child: Container(
+                              width: 100,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                  color: Main_Color,
+                                  borderRadius: BorderRadius.circular(10)),
+                              child: Center(
+                                child: Text(
+                                  "لا",
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
-                );
-              },
-            );
-            if (pdf.toString() == "nothing") {
-              var totalValue = parseValue(DiscountController.text) +
-                  parseValue(TOTAL.text) +
-                  parseValue(CashController.text);
-              _printInvoice(
-                  printed: "0",
-                  macAddress: macAddressPrinter.toString(),
-                  invoiceHeader: invoiceHeader.toString(),
-                  cashTotal:
-                      CashController.text == "" ? "0" : CashController.text,
-                  customerName: widget.name.toString(),
-                  date: actualDate.toString(),
-                  time: actualTime.toString(),
-                  discount: DiscountController.text == ""
-                      ? "0"
-                      : DiscountController.text,
-                  finalTotal: totalValue.toString(),
-                  invoiceNumber: type.toString() == "quds"
-                      ? valueMap["catch_reciept"]["id"].toString()
-                      : valueMap["catch_reciept"]["qabd_id"].toString(),
-                  salesManNumber: salesman_id.toString(),
-                  shaksTotal: TOTAL.text,
-                  licensedOperator: shopNo.toString());
-              if (type != "quds") {
-                updateCatchReceiptPrintedValue(
-                    valueMap["catch_reciept"]["qabd_id"].toString(), "1");
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              );
+              if (pdf.toString() == "nothing") {
+                var totalValue = parseValue(DiscountController.text) +
+                    parseValue(TOTAL.text) +
+                    parseValue(CashController.text);
+                _printInvoice(
+                    printed: "0",
+                    macAddress: macAddressPrinter.toString(),
+                    invoiceHeader: invoiceHeader.toString(),
+                    cashTotal:
+                        CashController.text == "" ? "0" : CashController.text,
+                    customerName: widget.name.toString(),
+                    date: actualDate.toString(),
+                    time: actualTime.toString(),
+                    discount: DiscountController.text == ""
+                        ? "0"
+                        : DiscountController.text,
+                    finalTotal: totalValue.toString(),
+                    invoiceNumber: type.toString() == "quds"
+                        ? valueMap["catch_reciept"]["id"].toString()
+                        : valueMap["catch_reciept"]["qabd_id"].toString(),
+                    salesManNumber: salesman_id.toString(),
+                    shaksTotal: TOTAL.text,
+                    licensedOperator: shopNo.toString());
+                if (type != "quds") {
+                  updateCatchReceiptPrintedValue(
+                      valueMap["catch_reciept"]["qabd_id"].toString(), "1");
+                }
+                Navigator.pop(context);
               }
+            } else {
+              Navigator.of(context, rootNavigator: true).pop();
+              Fluttertoast.showToast(
+                msg: "تم اضافة سند القبض بنجاح",
+              );
+              if (pdf.toString() == "nothing") {
+                var totalValue = parseValue(DiscountController.text) +
+                    parseValue(TOTAL.text) +
+                    parseValue(CashController.text);
+                _printInvoice(
+                    macAddress: macAddressPrinter.toString(),
+                    invoiceHeader: invoiceHeader.toString(),
+                    time: actualTime.toString(),
+                    printed: "0",
+                    cashTotal:
+                        CashController.text == "" ? "0" : CashController.text,
+                    customerName: widget.name.toString(),
+                    date: actualDate.toString(),
+                    discount: DiscountController.text == ""
+                        ? "0"
+                        : DiscountController.text,
+                    finalTotal: totalValue.toString(),
+                    invoiceNumber: type.toString() == "quds"
+                        ? valueMap["catch_reciept"]["id"].toString()
+                        : valueMap["catch_reciept"]["qabd_id"].toString(),
+                    salesManNumber: salesman_id.toString(),
+                    shaksTotal: TOTAL.text,
+                    licensedOperator: shopNo.toString());
+                if (type != "quds") {
+                  updateCatchReceiptPrintedValue(
+                      valueMap["catch_reciept"]["id"].toString(), "1");
+                }
+              }
+              pdf;
               Navigator.pop(context);
+            }
+            if (type != "quds") {
+              addHistory(widget.id, "2");
             }
           } else {
             Navigator.of(context, rootNavigator: true).pop();
-            Fluttertoast.showToast(
-              msg: "تم اضافة سند القبض بنجاح",
-            );
-            if (pdf.toString() == "nothing") {
-              var totalValue = parseValue(DiscountController.text) +
-                  parseValue(TOTAL.text) +
-                  parseValue(CashController.text);
-              _printInvoice(
-                  macAddress: macAddressPrinter.toString(),
-                  invoiceHeader: invoiceHeader.toString(),
-                  time: actualTime.toString(),
-                  printed: "0",
-                  cashTotal:
-                      CashController.text == "" ? "0" : CashController.text,
-                  customerName: widget.name.toString(),
-                  date: actualDate.toString(),
-                  discount: DiscountController.text == ""
-                      ? "0"
-                      : DiscountController.text,
-                  finalTotal: totalValue.toString(),
-                  invoiceNumber: type.toString() == "quds"
-                      ? valueMap["catch_reciept"]["id"].toString()
-                      : valueMap["catch_reciept"]["qabd_id"].toString(),
-                  salesManNumber: salesman_id.toString(),
-                  shaksTotal: TOTAL.text,
-                  licensedOperator: shopNo.toString());
-              if (type != "quds") {
-                updateCatchReceiptPrintedValue(
-                    valueMap["catch_reciept"]["id"].toString(), "1");
-              }
-            }
-            pdf;
-            Navigator.pop(context);
+            print('failed');
           }
-          if (type != "quds") {
-            addHistory(widget.id, "2");
+        });
+      } else {
+        if (type.toString() == "quds") {
+          CatchModel newReceipt = CatchModel(
+            customerName: widget.name,
+            customerID: widget.id,
+            qType: "qabd",
+            isUploaded: 0,
+            cashAmount: double.tryParse(CashController.text) ?? 0.0,
+            discount: double.tryParse(DiscountController.text) ?? 0.0,
+            totalChecks: double.tryParse(TOTAL.text) ?? 0.0,
+            finalTotal: double.tryParse(MAINTOTAL.text) ?? 0.0,
+            notes: NotesController.text,
+            date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
+            time: DateFormat('kk:mm:ss').format(DateTime.now()),
+          );
+
+          int receiptId =
+              await CartDatabaseHelper().insertCatchReceipt(newReceipt);
+
+          // Save checks
+          if (chk_no_array.isNotEmpty) {
+            for (int i = 0; i < chk_no_array.length; i++) {
+              CheckModel check = CheckModel(
+                receiptId: receiptId,
+                checkNumber: chk_no_array[i].toString(),
+                checkValue: double.tryParse(value_array[i].toString()) ?? 0.0,
+                checkDate: date_array[i].toString(),
+                bankNumber: bank_num_array[i].toString(),
+                accountNumber: account_num_array[i].toString(),
+              );
+
+              await CartDatabaseHelper().insertCheck(check);
+            }
           }
         } else {
-          Navigator.of(context, rootNavigator: true).pop();
-          print('failed');
+          CatchVansaleModel newReceipt = CatchVansaleModel(
+            customerName: widget.name,
+            customerID: widget.id,
+            qType: "qabd",
+            isUploaded: 0,
+            cashAmount: double.tryParse(CashController.text) ?? 0.0,
+            discount: double.tryParse(DiscountController.text) ?? 0.0,
+            totalChecks: double.tryParse(TOTAL.text) ?? 0.0,
+            finalTotal: double.tryParse(MAINTOTAL.text) ?? 0.0,
+            notes: NotesController.text,
+            date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
+            time: DateFormat('kk:mm:ss').format(DateTime.now()),
+          );
+
+          int receiptId =
+              await CartDatabaseHelper().insertCatchReceiptVansale(newReceipt);
+
+          // Save checks
+          if (chk_no_array.isNotEmpty) {
+            for (int i = 0; i < chk_no_array.length; i++) {
+              CheckVansaleModel check = CheckVansaleModel(
+                receiptId: receiptId,
+                checkNumber: chk_no_array[i].toString(),
+                checkValue: double.tryParse(value_array[i].toString()) ?? 0.0,
+                checkDate: date_array[i].toString(),
+                bankNumber: bank_num_array[i].toString(),
+                accountNumber: account_num_array[i].toString(),
+              );
+
+              await CartDatabaseHelper().insertCheckVansale(check);
+            }
+          }
         }
-      });
+
+        Navigator.of(context, rootNavigator: true).pop();
+        Fluttertoast.showToast(
+            msg: "تم حفظ سند القبض محلياً وسيتم رفعه عند توفر الإنترنت");
+        Navigator.pop(context);
+      }
     }
   }
 

@@ -22,7 +22,9 @@ class CatchCard extends StatefulWidget {
       notes,
       balance,
       printed,
-      uniqueID;
+      uniqueID,
+      lattitude,
+      longitude;
 
   CatchCard(
       {Key? key,
@@ -32,6 +34,8 @@ class CatchCard extends StatefulWidget {
       this.notes,
       this.phone,
       required this.printed,
+      required this.lattitude,
+      required this.longitude,
       required this.balance,
       required this.chaks,
       required this.discount,
@@ -207,6 +211,8 @@ class _CatchCardState extends State<CatchCard> {
                       context,
                       MaterialPageRoute(
                           builder: (context) => CustomerDetails(
+                                lattitude: widget.lattitude,
+                                longitude: widget.longitude,
                                 edit: false,
                                 balance: widget.balance,
                               )));

@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
+import 'package:quds_yaghmour/LocalDB/DataBase/DataBase.dart';
+import 'package:quds_yaghmour/LocalDB/Models/catch-model.dart';
 import 'package:quds_yaghmour/Server/domains/domains.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart';
@@ -26,6 +28,16 @@ class Catches extends StatefulWidget {
 class _CatchesState extends State<Catches> {
   @override
   final GlobalKey<ScaffoldState> _scaffoldState = GlobalKey();
+  bool showWithdrawnReceipts = true;
+  String? userType;
+
+  void getUserType() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    setState(() {
+      userType = prefs.getString('type');
+    });
+  }
+
   Widget build(BuildContext context) {
     return Container(
       color: Main_Color,
@@ -179,8 +191,33 @@ class _CatchesState extends State<Catches> {
                   ],
                 ),
               ),
+              Visibility(
+                visible: userType == "quds",
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 10, left: 25),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: showWithdrawnReceipts,
+                        onChanged: (bool? value) {
+                          setState(() {
+                            showWithdrawnReceipts = value!;
+                            Qadbs = [];
+                            start_date.text == "" ? getQabds() : filterQabds();
+                          });
+                        },
+                      ),
+                      Text(
+                        "عرض الكل ",
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               Padding(
-                padding: const EdgeInsets.only(top: 40),
+                padding: const EdgeInsets.only(top: 10),
                 child: Container(
                   height: 40,
                   child: Row(
@@ -333,6 +370,22 @@ class _CatchesState extends State<Catches> {
                           physics: NeverScrollableScrollPhysics(),
                           itemBuilder: (context, index) {
                             return CatchCard(
+                              lattitude: (Qadbs[index]['customer'] is Map &&
+                                      Qadbs[index]['customer'] != "-" &&
+                                      Qadbs[index]['customer'] != "")
+                                  ? double.tryParse(Qadbs[index]['customer']
+                                              ["latitude"]
+                                          .toString()) ??
+                                      0.0
+                                  : 0.0,
+                              longitude: (Qadbs[index]['customer'] is Map &&
+                                      Qadbs[index]['customer'] != "-" &&
+                                      Qadbs[index]['customer'] != "")
+                                  ? double.tryParse(Qadbs[index]['customer']
+                                              ["longitude"]
+                                          .toString()) ??
+                                      0.0
+                                  : 0.0,
                               uniqueID: Qadbs[index]['id'],
                               id: Qadbs[index]['customer_id'] ?? "0",
                               printed: Qadbs[index]['printed'] ?? "1",
@@ -348,9 +401,11 @@ class _CatchesState extends State<Catches> {
                                       Qadbs[index]['cash'].toString()) +
                                   double.parse(
                                       Qadbs[index]['discount'].toString()),
-                              name: Qadbs[index]['customer'] == "-"
-                                  ? "-"
-                                  : Qadbs[index]['customer']["c_name"],
+                              name: (Qadbs[index]['customer'] is Map &&
+                                      Qadbs[index]['customer'] != "-" &&
+                                      Qadbs[index]['customer'] != "")
+                                  ? Qadbs[index]['customer']["c_name"] ?? "-"
+                                  : "-",
                               phone: Qadbs[index]['q_date'] ?? "",
                               notes: Qadbs[index]['notes'] ?? "",
                             );
@@ -382,6 +437,7 @@ class _CatchesState extends State<Catches> {
     super.initState();
     setControllers();
     getQabds();
+    getUserType();
   }
 
   setStart() async {
@@ -421,17 +477,17 @@ class _CatchesState extends State<Catches> {
         lastDate: DateTime(2101));
 
     if (pickedDate != null) {
-      // print(pickedDate); //pickedDate output format => 2021-03-10 00:00:00.000
       String formattedDate = DateFormat('yyyy-MM-dd').format(pickedDate);
-      // print(
-      //     formattedDate); //formatted date output using intl package =>  2021-03-16
-      //you can implement different kind of Date Format here according to your requirement
-
       setState(() {
-        end_date.text = formattedDate; //set output date to TextField value.
+        Qadbs = [];
+        end_date.text = formattedDate;
+        filterQabds();
       });
     } else {
-      // print("Date is not selected");
+      setState(() {
+        Qadbs = [];
+        getQabds();
+      });
     }
   }
 
@@ -443,15 +499,19 @@ class _CatchesState extends State<Catches> {
     String? type = prefs.getString('type');
     int? company_id = prefs.getInt('company_id');
     int? salesman_id = prefs.getInt('salesman_id');
+
     var headers = {
       'Authorization': 'Bearer $token',
       'ContentType': 'application/json'
     };
-    var url = type.toString() == "quds"
+
+    var url = type == "quds"
         ? 'https://yaghm.com/admin/api/filter_qabds/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}'
         : '${AppLink.vansaleFilterQabds}/${company_id.toString()}/${salesman_id.toString()}?start_date=${start_date.text}&end_date=${end_date.text}';
-    var response = await http.get(Uri.parse(url), headers: headers);
+    var finalUrl = showWithdrawnReceipts ? url : '$url&downloaded=1';
+    var response = await http.get(Uri.parse(finalUrl), headers: headers);
     var res = jsonDecode(response.body);
+
     setState(() {
       Qadbs = res["qabds"];
       chksTotal = double.parse(res["totals"]["chks"].toString());
@@ -465,36 +525,75 @@ class _CatchesState extends State<Catches> {
   double cashTotal = 0.0;
   double discountTotal = 0.0;
 
-  getQabds() async {
+  Future<void> getQabds() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? token = prefs.getString('access_token');
     String? type = prefs.getString('type');
     int? company_id = prefs.getInt('company_id');
     int? salesman_id = prefs.getInt('salesman_id');
+
+// if (isOnline) {
+    // Online: Fetch from API
+
     var headers = {
       'Authorization': 'Bearer $token',
-      'ContentType': 'application/json'
+      'Content-Type': 'application/json'
     };
-    var url = type.toString() == "quds"
-        ? '${AppLink.CatchesReceiptQabdQuds}/${company_id.toString()}/${salesman_id.toString()}'
-        : '${AppLink.vansaleQabds}/${company_id.toString()}/${salesman_id.toString()}';
-    var response = await http.get(Uri.parse(url), headers: headers);
-    var res = jsonDecode(response.body);
-    setState(() {
-      Qadbs = res["qabds"];
-      double chksTotal = 0.0;
 
-      if (res != null &&
-          res["totals"] != null &&
-          res["totals"]["chks"] != null) {
+// Construct the base URL
+    var baseUrl = type == "quds"
+        ? '${AppLink.CatchesReceiptQabdQuds}/$company_id/$salesman_id'
+        : '${AppLink.vansaleQabds}/$company_id/$salesman_id';
+
+// Append show_undownloaded=true if showWithdrawnReceipts is false
+    var url =
+        showWithdrawnReceipts ? baseUrl : '$baseUrl?show_undownloaded=true';
+    print("url");
+    print(url);
+
+    try {
+      var response = await http.get(Uri.parse(url), headers: headers);
+      var res = jsonDecode(response.body);
+
+      setState(() {
+        Qadbs = res["qabds"];
         chksTotal = double.parse(res["totals"]["chks"].toString());
-      } else {
-        chksTotal = 0.0;
-      }
+        cashTotal = double.parse(res["totals"]["cash"].toString());
+        discountTotal = double.parse(res["totals"]["discount"].toString());
+      });
+    } catch (e) {
+      print("Error fetching data: $e");
+      Fluttertoast.showToast(msg: "Error fetching data from server.");
+    }
 
-      cashTotal = double.parse(res["totals"]["cash"].toString());
-      discountTotal = double.parse(res["totals"]["discount"].toString());
-    });
+    // } else {
+    //   // Offline: Fetch from local database
+    //   List<CatchModel> localReceipts =
+    //       await CartDatabaseHelper().getAllCatchReceipts();
+
+    //   setState(() {
+    //     Qadbs = localReceipts.map((receipt) {
+    //       return {
+    //         "id": receipt.id,
+    //         "customer_id": receipt.customerID,
+    //         "cash": receipt.cashAmount,
+    //         "chks": receipt.totalChecks,
+    //         "finalTotal": receipt.finalTotal,
+    //         "discount": receipt.discount,
+    //         "notes": receipt.notes,
+    //         "q_date": receipt.date,
+    //         "q_type": receipt.qType,
+    //         "customer": {"c_name": receipt.customerName},
+    //       };
+    //     }).toList();
+
+    //     chksTotal = localReceipts.fold(0, (sum, r) => sum + r.totalChecks);
+    //     cashTotal = localReceipts.fold(0, (sum, r) => sum + r.cashAmount);
+    //     discountTotal = localReceipts.fold(0, (sum, r) => sum + r.discount);
+    //   });
+
+    //   Fluttertoast.showToast(msg: "تحميل سندات القبض محليا");
+    // }
   }
 
   pdfFatora8CM() async {

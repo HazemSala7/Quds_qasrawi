@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:quds_yaghmour/Screens/catches/catch_card/catch_card.dart';
 import 'package:quds_yaghmour/Screens/total_receivables/total_card/total_card.dart';
 import 'package:quds_yaghmour/Server/domains/domains.dart';
@@ -22,6 +23,17 @@ class Sarf extends StatefulWidget {
 class _SarfState extends State<Sarf> {
   @override
   final GlobalKey<ScaffoldState> _scaffoldState = GlobalKey();
+  bool showWithdrawnReceipts = false;
+  String? userType;
+  var Qadbs;
+
+  void getUserType() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    setState(() {
+      userType = prefs.getString('type');
+    });
+  }
+
   Widget build(BuildContext context) {
     return Container(
       color: Main_Color,
@@ -102,6 +114,31 @@ class _SarfState extends State<Sarf> {
                       ),
                     ),
                   ],
+                ),
+              ),
+              Visibility(
+                visible: userType == "quds",
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 10, left: 25),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: showWithdrawnReceipts,
+                        onChanged: (bool? value) {
+                          setState(() {
+                            showWithdrawnReceipts = value!;
+                            Qadbs = [];
+                            start_date.text == "" ? getSarfs() : filterSarfs();
+                          });
+                        },
+                      ),
+                      Text(
+                        "عرض الكل ",
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Padding(
@@ -233,60 +270,72 @@ class _SarfState extends State<Sarf> {
                   ),
                 ),
               ),
-              FutureBuilder(
-                future: start_date.text != "" ? filterSarfs() : getSarfs(),
-                builder: (BuildContext context, AsyncSnapshot snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return Container(
+              Qadbs == null
+                  ? Container(
                       width: double.infinity,
                       height: MediaQuery.of(context).size.height * 0.4,
                       child: SpinKitPulse(
                         color: Main_Color,
                         size: 60,
                       ),
-                    );
-                  } else {
-                    if (snapshot.data != null) {
-                      var Customers = snapshot.data["qabds"];
-                      return ListView.builder(
-                        itemCount: Customers.length,
-                        shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
-                        itemBuilder: (context, index) {
-                          return CatchCard(
-                            printed: "0",
-                            uniqueID: "0",
-                            cash: double.parse(
-                                Customers[index]['cash'].toString()),
-                            chaks: double.parse(
-                                Customers[index]['chks'].toString()),
-                            discount: double.parse(
-                                Customers[index]['discount'].toString()),
-                            id: Customers[index]['customer_id'] ?? "0",
-                            balance: double.parse(
-                                    Customers[index]['chks'].toString()) +
-                                double.parse(
-                                    Customers[index]['cash'].toString()) +
-                                double.parse(
-                                    Customers[index]['discount'].toString()),
-                            name: Customers[index]['customer'] == "-"
-                                ? "-"
-                                : Customers[index]['customer']["c_name"],
-                            phone: Customers[index]['q_date'] ?? "",
-                            notes: Customers[index]['notes'] ?? "",
-                          );
-                        },
-                      );
-                    } else {
-                      return Center(
-                          child: SizedBox(
-                              height: 40,
-                              width: 40,
-                              child: CircularProgressIndicator()));
-                    }
-                  }
-                },
-              ),
+                    )
+                  : Qadbs.length == 0
+                      ? Container(
+                          width: double.infinity,
+                          height: MediaQuery.of(context).size.height * 0.4,
+                          child: Center(
+                            child: Text(
+                              "لا يوجد أي سند قبض ",
+                              style: TextStyle(fontSize: 24),
+                            ),
+                          ))
+                      : ListView.builder(
+                          itemCount: Qadbs.length,
+                          shrinkWrap: true,
+                          physics: NeverScrollableScrollPhysics(),
+                          itemBuilder: (context, index) {
+                            return CatchCard(
+                              lattitude: (Qadbs[index]['customer'] is Map &&
+                                      Qadbs[index]['customer'] != "-" &&
+                                      Qadbs[index]['customer'] != "")
+                                  ? double.tryParse(Qadbs[index]['customer']
+                                              ["latitude"]
+                                          .toString()) ??
+                                      0.0
+                                  : 0.0,
+                              longitude: (Qadbs[index]['customer'] is Map &&
+                                      Qadbs[index]['customer'] != "-" &&
+                                      Qadbs[index]['customer'] != "")
+                                  ? double.tryParse(Qadbs[index]['customer']
+                                              ["longitude"]
+                                          .toString()) ??
+                                      0.0
+                                  : 0.0,
+                              uniqueID: Qadbs[index]['id'],
+                              id: Qadbs[index]['customer_id'] ?? "0",
+                              printed: Qadbs[index]['printed'] ?? "1",
+                              cash:
+                                  double.parse(Qadbs[index]['cash'].toString()),
+                              chaks:
+                                  double.parse(Qadbs[index]['chks'].toString()),
+                              discount: double.parse(
+                                  Qadbs[index]['discount'].toString()),
+                              balance: double.parse(
+                                      Qadbs[index]['chks'].toString()) +
+                                  double.parse(
+                                      Qadbs[index]['cash'].toString()) +
+                                  double.parse(
+                                      Qadbs[index]['discount'].toString()),
+                              name: (Qadbs[index]['customer'] is Map &&
+                                      Qadbs[index]['customer'] != "-" &&
+                                      Qadbs[index]['customer'] != "")
+                                  ? Qadbs[index]['customer']["c_name"] ?? "-"
+                                  : "-",
+                              phone: Qadbs[index]['q_date'] ?? "",
+                              notes: Qadbs[index]['notes'] ?? "",
+                            );
+                          },
+                        ),
             ],
           ),
         ),
@@ -309,6 +358,8 @@ class _SarfState extends State<Sarf> {
   void initState() {
     super.initState();
     setControllers();
+    getSarfs();
+    getUserType();
   }
 
   setStart() async {
@@ -327,10 +378,15 @@ class _SarfState extends State<Sarf> {
       //you can implement different kind of Date Format here according to your requirement
 
       setState(() {
-        start_date.text = formattedDate; //set output date to TextField value.
+        Qadbs = [];
+        start_date.text = formattedDate;
+        filterSarfs();
       });
     } else {
-      // print("Date is not selected");
+      setState(() {
+        Qadbs = [];
+        getSarfs();
+      });
     }
   }
 
@@ -343,21 +399,24 @@ class _SarfState extends State<Sarf> {
         lastDate: DateTime(2101));
 
     if (pickedDate != null) {
-      // print(pickedDate); //pickedDate output format => 2021-03-10 00:00:00.000
       String formattedDate = DateFormat('yyyy-MM-dd').format(pickedDate);
-      // print(
-      //     formattedDate); //formatted date output using intl package =>  2021-03-16
-      //you can implement different kind of Date Format here according to your requirement
-
       setState(() {
-        end_date.text = formattedDate; //set output date to TextField value.
+        Qadbs = [];
+        end_date.text = formattedDate;
+        filterSarfs();
       });
     } else {
-      // print("Date is not selected");
+      setState(() {
+        Qadbs = [];
+        getSarfs();
+      });
     }
   }
 
   bool fun = false;
+  double chksTotal = 0.0;
+  double cashTotal = 0.0;
+  double discountTotal = 0.0;
   TextEditingController searchController = TextEditingController();
   filterSarfs() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -369,12 +428,20 @@ class _SarfState extends State<Sarf> {
       'Authorization': 'Bearer $token',
       'ContentType': 'application/json'
     };
+    String downloadedParam = showWithdrawnReceipts ? "&downloaded=1" : "";
     var url = type.toString() == "quds"
-        ? '${AppLink.filterCatchesReceiptSarfQuds}/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}'
+        ? '${AppLink.filterCatchesReceiptSarfQuds}/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}$downloadedParam'
         : '${AppLink.vansaleFilterSarfs}/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}';
-    var response = await http.get(Uri.parse(url), headers: headers);
+    var finalUrl = showWithdrawnReceipts ? url : '$url&downloaded=1';
+    var response = await http.get(Uri.parse(finalUrl), headers: headers);
     var res = jsonDecode(response.body);
-    return res;
+
+    setState(() {
+      Qadbs = res["qabds"];
+      chksTotal = double.parse(res["totals"]["chks"].toString());
+      cashTotal = double.parse(res["totals"]["cash"].toString());
+      discountTotal = double.parse(res["totals"]["discount"].toString());
+    });
   }
 
   getSarfs() async {
@@ -384,19 +451,67 @@ class _SarfState extends State<Sarf> {
     int? company_id = prefs.getInt('company_id');
     int? salesman_id = prefs.getInt('salesman_id');
 
+// if (isOnline) {
+    // Online: Fetch from API
+
     var headers = {
       'Authorization': 'Bearer $token',
-      'ContentType': 'application/json'
+      'Content-Type': 'application/json'
     };
 
-    var url = type.toString() == "quds"
+    var baseUrl = type.toString() == "quds"
         ? '${AppLink.CatchesReceiptSarfQuds}/${company_id.toString()}/${salesman_id.toString()}'
         : '${AppLink.vansaleSarfs}/${company_id.toString()}/${salesman_id.toString()}';
 
-    var response = await http.get(Uri.parse(url), headers: headers);
-    var res = jsonDecode(response.body);
+// Append show_undownloaded=true if showWithdrawnReceipts is false
+    var url =
+        showWithdrawnReceipts ? baseUrl : '$baseUrl?show_undownloaded=true';
+    print("url");
+    print(url);
 
-    return res;
+    try {
+      var response = await http.get(Uri.parse(url), headers: headers);
+      var res = jsonDecode(response.body);
+
+      setState(() {
+        Qadbs = res["qabds"];
+        chksTotal = double.parse(res["totals"]["chks"].toString());
+        cashTotal = double.parse(res["totals"]["cash"].toString());
+        discountTotal = double.parse(res["totals"]["discount"].toString());
+      });
+    } catch (e) {
+      print("Error fetching data: $e");
+      Fluttertoast.showToast(msg: "Error fetching data from server.");
+    }
+
+    // } else {
+    //   // Offline: Fetch from local database
+    //   List<CatchModel> localReceipts =
+    //       await CartDatabaseHelper().getAllCatchReceipts();
+
+    //   setState(() {
+    //     Qadbs = localReceipts.map((receipt) {
+    //       return {
+    //         "id": receipt.id,
+    //         "customer_id": receipt.customerID,
+    //         "cash": receipt.cashAmount,
+    //         "chks": receipt.totalChecks,
+    //         "finalTotal": receipt.finalTotal,
+    //         "discount": receipt.discount,
+    //         "notes": receipt.notes,
+    //         "q_date": receipt.date,
+    //         "q_type": receipt.qType,
+    //         "customer": {"c_name": receipt.customerName},
+    //       };
+    //     }).toList();
+
+    //     chksTotal = localReceipts.fold(0, (sum, r) => sum + r.totalChecks);
+    //     cashTotal = localReceipts.fold(0, (sum, r) => sum + r.cashAmount);
+    //     discountTotal = localReceipts.fold(0, (sum, r) => sum + r.discount);
+    //   });
+
+    //   Fluttertoast.showToast(msg: "تحميل سندات القبض محليا");
+    // }
   }
 
   searchCustomers() async {

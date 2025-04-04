@@ -1,10 +1,18 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:quds_yaghmour/LocalDB/DataBase/DataBase.dart';
+import 'package:quds_yaghmour/LocalDB/Models/catch-model.dart';
+import 'package:quds_yaghmour/LocalDB/Models/catch-vansale-model.dart';
 import 'package:quds_yaghmour/Screens/settings/settings_card/setting_Card.dart';
-import 'package:quds_yaghmour/Server/server.dart';
+import 'package:quds_yaghmour/Server/domains/domains.dart';
+import 'package:quds_yaghmour/Server/functions/functions.dart';
+import 'package:quds_yaghmour/Server/server.dart' as globals;
 import 'package:quds_yaghmour/Services/data_downloader/data_downloader.dart';
 import 'package:quds_yaghmour/components/button-widget/button-widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 import '../../Services/AppBar/appbar_back.dart';
 import '../../Services/Drawer/drawer.dart';
 
@@ -19,10 +27,10 @@ class _SettingsState extends State<Settings> {
   @override
   final GlobalKey<ScaffoldState> _scaffoldState = GlobalKey();
   TextEditingController idController = TextEditingController();
+  DataDownloader dataDownloader = DataDownloader();
   TextEditingController companyNameController1 = TextEditingController();
   TextEditingController companyNameController2 = TextEditingController();
   TextEditingController companyNameController3 = TextEditingController();
-  final DataDownloader dataDownloader = DataDownloader();
   List<String>? companies = [];
   @override
   void initState() {
@@ -38,8 +46,8 @@ class _SettingsState extends State<Settings> {
     String? store_name_3 = prefs.getString('store_name_3');
     List<String>? _companies =
         await prefs.getStringList("companiesList") ?? [""];
-    isOnline = prefs.getBool('isOnline') ?? true;
-    productImage = prefs.getBool('productImage') ?? true;
+    globals.isOnline = prefs.getBool('isOnline') ?? true;
+    globals.productImage = prefs.getBool('productImage') ?? true;
     if (store_id_order.toString() == "null") {
       idController.text = "1";
       await prefs.setString('store_id', idController.text);
@@ -68,36 +76,9 @@ class _SettingsState extends State<Settings> {
     setState(() {});
   }
 
-  void showLoadingDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          child: Container(
-            alignment: Alignment.center,
-            height: 100.0,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 15),
-                Text(
-                  "Loading...",
-                  style: TextStyle(color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   Widget build(BuildContext context) {
     return Container(
-      color: Main_Color,
+      color: globals.Main_Color,
       child: SafeArea(
         child: Scaffold(
           key: _scaffoldState,
@@ -111,7 +92,7 @@ class _SettingsState extends State<Settings> {
               child: Column(
             children: [
               Visibility(
-                visible: JUST,
+                visible: globals.JUST,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 25, right: 15, left: 15),
                   child: Row(
@@ -127,7 +108,7 @@ class _SettingsState extends State<Settings> {
                 ),
               ),
               Visibility(
-                visible: JUST,
+                visible: globals.JUST,
                 child: Padding(
                   padding: const EdgeInsets.only(right: 15, left: 15, top: 5),
                   child: Container(
@@ -158,60 +139,52 @@ class _SettingsState extends State<Settings> {
                   ),
                 ),
               ),
-              Visibility(
-                visible: JUST,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 25, right: 15, left: 15),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Text(
-                        "أسم الشركة",
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
+              Padding(
+                padding: const EdgeInsets.only(top: 25, right: 15, left: 15),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    Text(
+                      "أسم الشركة",
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ],
                 ),
               ),
-              Visibility(
-                visible: JUST,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 15, left: 15, top: 5),
-                  child: Container(
-                    height: 50,
-                    width: double.infinity,
-                    child: TextField(
-                      controller: companyNameController1,
-                      obscureText: false,
-                      onChanged: (_) async {
-                        SharedPreferences prefs =
-                            await SharedPreferences.getInstance();
-                        await prefs.setString(
-                            'store_name_1', companyNameController1.text);
-                      },
-                      decoration: InputDecoration(
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              BorderSide(color: Color(0xff34568B), width: 2.0),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              BorderSide(width: 2.0, color: Color(0xffD6D3D3)),
-                        ),
-                        hintText: "أسم الشركة",
+              Padding(
+                padding: const EdgeInsets.only(right: 15, left: 15, top: 5),
+                child: Container(
+                  height: 50,
+                  width: double.infinity,
+                  child: TextField(
+                    controller: companyNameController1,
+                    obscureText: false,
+                    onChanged: (_) async {
+                      SharedPreferences prefs =
+                          await SharedPreferences.getInstance();
+                      await prefs.setString(
+                          'store_name_1', companyNameController1.text);
+                    },
+                    decoration: InputDecoration(
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide:
+                            BorderSide(color: Color(0xff34568B), width: 2.0),
                       ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide:
+                            BorderSide(width: 2.0, color: Color(0xffD6D3D3)),
+                      ),
+                      hintText: "أسم الشركة",
                     ),
                   ),
                 ),
               ),
               Visibility(
-                visible: JUST
-                    ? companies!.length == 2 || companies!.length == 3
-                        ? true
-                        : false
+                visible: companies!.length == 2 || companies!.length == 3
+                    ? true
                     : false,
                 child: Column(
                   children: [
@@ -264,11 +237,7 @@ class _SettingsState extends State<Settings> {
                 ),
               ),
               Visibility(
-                visible: JUST
-                    ? companies!.length == 3
-                        ? true
-                        : false
-                    : false,
+                visible: companies!.length == 3 ? true : false,
                 child: Column(
                   children: [
                     Padding(
@@ -319,35 +288,42 @@ class _SettingsState extends State<Settings> {
                   ],
                 ),
               ),
-              Visibility(
-                visible: !isOnline,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 15, left: 15, top: 15),
-                  child: ButtonWidget(
-                      name: "تحديث البيانات",
-                      height: 50,
-                      width: double.infinity,
-                      BorderColor: Main_Color,
-                      FontSize: 18,
-                      OnClickFunction: () async {
-                        showLoadingDialog(context);
-
-                        try {
-                          // Download and save data when switching to online mode
-                          await dataDownloader.downloadAndSaveData();
-                        } catch (e) {
-                          Fluttertoast.showToast(
-                              msg: 'Failed to download data');
-                        } finally {
-                          // Close the loading dialog
-                          Navigator.of(context, rootNavigator: true).pop();
-                        }
-                      },
-                      BorderRaduis: 10,
-                      ButtonColor: Main_Color,
-                      NameColor: Colors.white),
-                ),
-              ),
+              // Visibility(
+              //   visible: !isOnline,
+              //   child: Padding(
+              //     padding: const EdgeInsets.only(right: 15, left: 15, top: 15),
+              //     child: ButtonWidget(
+              //         name: "تحديث البيانات",
+              //         height: 50,
+              //         width: double.infinity,
+              //         BorderColor: Main_Color,
+              //         FontSize: 18,
+              //         OnClickFunction: () async {
+              //           ValueNotifier<String> message =
+              //               ValueNotifier<String>("Starting...");
+              //           ValueNotifier<double> progress =
+              //               ValueNotifier<double>(0.0);
+              //           showProgressDialog(context, message, progress);
+              //           try {
+              //             await dataDownloader.downloadAndSaveData(
+              //                 progress, message);
+              //           } catch (e) {
+              //             print("error");
+              //             print(e);
+              //             Fluttertoast.showToast(
+              //                 msg: 'Failed to download data');
+              //           } finally {
+              //             if (Navigator.canPop(context)) {
+              //               // ✅ Ensure there is an open dialog before closing
+              //               Navigator.of(context, rootNavigator: true).pop();
+              //             }
+              //           }
+              //         },
+              //         BorderRaduis: 10,
+              //         ButtonColor: Main_Color,
+              //         NameColor: Colors.white),
+              //   ),
+              // ),
               Padding(
                 padding: const EdgeInsets.only(top: 20, right: 25, left: 25),
                 child: Container(
@@ -365,38 +341,47 @@ class _SettingsState extends State<Settings> {
                     child: Column(
                       children: [
                         Visibility(
-                          visible: JUST,
+                          visible: globals.JUST,
                           child: Column(
                             children: [
                               SettingsCard(
-                                status: isOnline,
+                                status: globals.isOnline,
                                 Status: () async {
                                   setState(() {
-                                    isOnline = !isOnline;
+                                    globals.isOnline = !globals.isOnline;
                                   });
+                                  // globals.isOnline = !globals.isOnline;
+                                  if (globals.isOnline) {
+                                    final dbHelper = CartDatabaseHelper();
+                                    List<CatchModel> receipts = await dbHelper
+                                        .getUnuploadedCatchReceipts();
+                                    List<CatchVansaleModel> receiptsVansale =
+                                        await dbHelper
+                                            .getUnuploadedCatchReceiptsVansale();
 
-                                  SharedPreferences prefs =
-                                      await SharedPreferences.getInstance();
-                                  await prefs.setBool('isOnline', isOnline);
+                                    List<Map<String, dynamic>> localOrders =
+                                        await dbHelper.getPendingOrders();
 
-                                  if (!isOnline) {
-                                    // Show loading dialog
-                                    showLoadingDialog(context);
+                                    List<Map<String, dynamic>>
+                                        localOrdersVansale = await dbHelper
+                                            .getPendingOrdersVansale();
 
-                                    try {
-                                      // Download and save data when switching to online mode
-                                      await dataDownloader
-                                          .downloadAndSaveData();
-                                    } catch (e) {
-                                      print("e");
-                                      print(e);
-                                      Fluttertoast.showToast(
-                                          msg: 'Failed to download data');
-                                    } finally {
-                                      // Close the loading dialog
-                                      Navigator.of(context, rootNavigator: true)
-                                          .pop();
+                                    if (receipts.isEmpty &&
+                                        receiptsVansale.isEmpty &&
+                                        localOrders.isEmpty &&
+                                        localOrdersVansale.isEmpty) {
+                                      SharedPreferences prefs =
+                                          await SharedPreferences.getInstance();
+                                      await prefs.setBool(
+                                          'isOnline', globals.isOnline);
+                                    } else {
+                                      await syncData(context);
                                     }
+                                  } else {
+                                    SharedPreferences prefs =
+                                        await SharedPreferences.getInstance();
+                                    await prefs.setBool(
+                                        'isOnline', globals.isOnline);
                                   }
                                 },
                                 name: "العمل اونلاين",
@@ -410,15 +395,16 @@ class _SettingsState extends State<Settings> {
                                 ),
                               ),
                               SettingsCard(
-                                status: productImage,
+                                status: globals.productImage,
                                 Status: () async {
                                   setState(() {
-                                    productImage = !productImage;
+                                    globals.productImage =
+                                        !globals.productImage;
                                   });
                                   SharedPreferences prefs =
                                       await SharedPreferences.getInstance();
                                   await prefs.setBool(
-                                      'productImage', productImage);
+                                      'productImage', globals.productImage);
                                 },
                                 name: "اظهار صورة المنتج",
                               ),
@@ -431,14 +417,14 @@ class _SettingsState extends State<Settings> {
                                 ),
                               ),
                               SettingsCard(
-                                status: ponus1,
+                                status: globals.ponus1,
                                 Status: () async {
                                   setState(() {
-                                    ponus1 = !ponus1;
+                                    globals.ponus1 = !globals.ponus1;
                                   });
                                   SharedPreferences prefs =
                                       await SharedPreferences.getInstance();
-                                  await prefs.setBool('ponus1', ponus1);
+                                  await prefs.setBool('ponus1', globals.ponus1);
                                 },
                                 name: "اظهار بونص 1",
                               ),
@@ -451,15 +437,15 @@ class _SettingsState extends State<Settings> {
                                 ),
                               ),
                               SettingsCard(
-                                status: ponus2,
+                                status: globals.ponus2,
                                 name: "اظهار بونص 2",
                                 Status: () async {
                                   setState(() {
-                                    ponus2 = !ponus2;
+                                    globals.ponus2 = !globals.ponus2;
                                   });
                                   SharedPreferences prefs =
                                       await SharedPreferences.getInstance();
-                                  await prefs.setBool('ponus2', ponus2);
+                                  await prefs.setBool('ponus2', globals.ponus2);
                                 },
                               ),
                               Padding(
@@ -471,15 +457,16 @@ class _SettingsState extends State<Settings> {
                                 ),
                               ),
                               SettingsCard(
-                                status: discountSetting,
+                                status: globals.discountSetting,
                                 Status: () async {
                                   setState(() {
-                                    discountSetting = !discountSetting;
+                                    globals.discountSetting =
+                                        !globals.discountSetting;
                                   });
                                   SharedPreferences prefs =
                                       await SharedPreferences.getInstance();
                                   await prefs.setBool(
-                                      'discount', discountSetting);
+                                      'discount', globals.discountSetting);
                                 },
                                 name: "اظهار الخصم",
                               ),
@@ -492,14 +479,14 @@ class _SettingsState extends State<Settings> {
                                 ),
                               ),
                               SettingsCard(
-                                status: notes,
+                                status: globals.notes,
                                 Status: () async {
                                   setState(() {
-                                    notes = !notes;
+                                    globals.notes = !globals.notes;
                                   });
                                   SharedPreferences prefs =
                                       await SharedPreferences.getInstance();
-                                  await prefs.setBool('notes', notes);
+                                  await prefs.setBool('notes', globals.notes);
                                 },
                                 name: "اظهار الملاحظات",
                               ),
@@ -512,15 +499,15 @@ class _SettingsState extends State<Settings> {
                                 ),
                               ),
                               SettingsCard(
-                                status: existed_qty,
+                                status: globals.existed_qty,
                                 Status: () async {
                                   setState(() {
-                                    existed_qty = !existed_qty;
+                                    globals.existed_qty = !globals.existed_qty;
                                   });
                                   SharedPreferences prefs =
                                       await SharedPreferences.getInstance();
                                   await prefs.setBool(
-                                      'existed_qty', existed_qty);
+                                      'existed_qty', globals.existed_qty);
                                 },
                                 name: "اظهار الكمية الموجودة",
                               ),
@@ -533,15 +520,16 @@ class _SettingsState extends State<Settings> {
                                 ),
                               ),
                               SettingsCard(
-                                status: deliveryDate,
+                                status: globals.deliveryDate,
                                 Status: () async {
                                   setState(() {
-                                    deliveryDate = !deliveryDate;
+                                    globals.deliveryDate =
+                                        !globals.deliveryDate;
                                   });
                                   SharedPreferences prefs =
                                       await SharedPreferences.getInstance();
                                   await prefs.setBool(
-                                      'deliveryDate', deliveryDate);
+                                      'deliveryDate', globals.deliveryDate);
                                 },
                                 name: "اظهار تاريخ التسليم",
                               ),
@@ -557,16 +545,16 @@ class _SettingsState extends State<Settings> {
                           ),
                         ),
                         SettingsCard(
-                          status: order_kashf_from_new_to_old,
+                          status: globals.order_kashf_from_new_to_old,
                           Status: () async {
                             setState(() {
-                              order_kashf_from_new_to_old =
-                                  !order_kashf_from_new_to_old;
+                              globals.order_kashf_from_new_to_old =
+                                  !globals.order_kashf_from_new_to_old;
                             });
                             SharedPreferences prefs =
                                 await SharedPreferences.getInstance();
                             await prefs.setBool('order_kashf_from_new_to_old',
-                                order_kashf_from_new_to_old);
+                                globals.order_kashf_from_new_to_old);
                           },
                           name: "ترتيب كشف الحساب من الأحدث الى الأقدم",
                         ),
@@ -579,18 +567,18 @@ class _SettingsState extends State<Settings> {
                           ),
                         ),
                         Visibility(
-                          visible: JUST,
+                          visible: globals.JUST,
                           child: Column(
                             children: [
                               SettingsCard(
-                                status: desc,
+                                status: globals.desc,
                                 Status: () async {
                                   setState(() {
-                                    desc = !desc;
+                                    globals.desc = !globals.desc;
                                   });
                                   SharedPreferences prefs =
                                       await SharedPreferences.getInstance();
-                                  await prefs.setBool('desc', desc);
+                                  await prefs.setBool('desc', globals.desc);
                                 },
                                 name: "اظهار الوصف",
                               ),

@@ -1282,8 +1282,6 @@ class _KashfHesabState extends State<KashfHesab> {
     };
     var url =
         'https://yaghm.com/admin/api/filter_statments/$company_id/$salesman_id/${widget.customer_id.toString()}/${start_date.text}/${end_date.text}/${order_kashf_from_new_to_old ? "desc" : "asc"}?page=$_pageFilter';
-    print("url");
-    print(url);
     var response = await http.get(Uri.parse(url), headers: headers);
     try {
       setState(() {
@@ -1381,7 +1379,6 @@ class _KashfHesabState extends State<KashfHesab> {
 
   bool withProduct = false;
   bool withShekat = false;
-
   getAllStatments(bool? withPro) async {
     setState(() {
       total_lah = 0.0;
@@ -1638,6 +1635,175 @@ class _KashfHesabState extends State<KashfHesab> {
         print('Something went wrong , $err');
       }
     }
+  }
+
+  void showPrintOptionsDialog(BuildContext context, bool? withPro) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              actions: <Widget>[
+                CheckboxListTile(
+                  title: Text('طباعة مع منتجات'),
+                  value: withProduct,
+                  onChanged: (bool? value) {
+                    setState(() {
+                      withProduct = value!;
+                    });
+                  },
+                ),
+                CheckboxListTile(
+                  title: Text('طباعة مع شكات'),
+                  value: withShekat,
+                  onChanged: (bool? value) {
+                    setState(() {
+                      withShekat = value!;
+                    });
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 5.0),
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.pop(context);
+                      showDialog(
+                        context: context,
+                        builder: (BuildContext context) {
+                          return AlertDialog(
+                            actions: <Widget>[
+                              Padding(
+                                padding: const EdgeInsets.only(top: 5.0),
+                                child: InkWell(
+                                  onTap: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (BuildContext context) {
+                                        return AlertDialog(
+                                          content: SizedBox(
+                                              height: 100,
+                                              width: 100,
+                                              child: Center(
+                                                  child:
+                                                      CircularProgressIndicator())),
+                                        );
+                                      },
+                                    );
+                                    pdfPrinter8CM(withPro!);
+                                    Navigator.pop(context);
+                                    Navigator.pop(context);
+                                  },
+                                  child: Container(
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(4),
+                                      color: Main_Color,
+                                    ),
+                                    width: double.infinity,
+                                    child: Center(
+                                      child: Text(
+                                        "طباعه 8سم",
+                                        style: TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 5.0),
+                                child: InkWell(
+                                  onTap: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (BuildContext context) {
+                                        return AlertDialog(
+                                          content: SizedBox(
+                                              height: 100,
+                                              width: 100,
+                                              child: Center(
+                                                  child:
+                                                      CircularProgressIndicator())),
+                                        );
+                                      },
+                                    );
+
+                                    pdfPrinterA4(withProduct, withShekat);
+                                    Navigator.pop(context);
+                                    Navigator.pop(context);
+                                  },
+                                  child: Container(
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(4),
+                                      color: Main_Color,
+                                    ),
+                                    width: double.infinity,
+                                    child: Center(
+                                      child: Text(
+                                        "طباعة A4",
+                                        style: TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 5.0),
+                                child: InkWell(
+                                  onTap: () {
+                                    Navigator.pop(context);
+                                  },
+                                  child: Container(
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(4),
+                                      color: Main_Color,
+                                    ),
+                                    width: double.infinity,
+                                    child: Center(
+                                      child: Text(
+                                        "لا أريد",
+                                        style: TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                    child: Container(
+                      height: 40,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                        color: Main_Color,
+                      ),
+                      width: double.infinity,
+                      child: Center(
+                        child: Text(
+                          "طباعة",
+                          style: TextStyle(
+                              color: Colors.white, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   // This function will be triggered whenver the user scroll

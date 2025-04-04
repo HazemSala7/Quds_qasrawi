@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:quds_yaghmour/LocalDB/Provider/refresh-provider.dart';
 import 'LocalDB/Provider/CartProvider.dart';
 import 'Screens/login_screen/login_page.dart';
 import 'package:provider/provider.dart';
@@ -27,8 +28,11 @@ class Quds extends StatefulWidget {
 class _QudsState extends State<Quds> {
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-        create: (_) => CartProvider(),
+    return MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => CartProvider()),
+          ChangeNotifierProvider(create: (_) => RefreshProvider()),
+        ],
         child: MaterialApp(
           localizationsDelegates: [
             AppLocalizations.delegate,

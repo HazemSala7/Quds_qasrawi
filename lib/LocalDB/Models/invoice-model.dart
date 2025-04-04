@@ -4,6 +4,7 @@ class InvoiceItem {
   final double quantity;
   final double price;
   final double total;
+  final double discount;
 
   InvoiceItem({
     required this.name,
@@ -11,5 +12,6 @@ class InvoiceItem {
     required this.quantity,
     required this.price,
     required this.total,
+    required this.discount,
   });
 }

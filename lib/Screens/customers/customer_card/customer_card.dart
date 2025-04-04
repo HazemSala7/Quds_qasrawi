@@ -9,12 +9,14 @@ import 'package:http/http.dart' as http;
 import '../../customer_details/customer_details.dart';
 
 class CustomerCard extends StatefulWidget {
-  final name, phone, price_code, id, balance, cash;
+  final name, phone, price_code, id, balance, cash, lattitude, longitude;
   int index;
   CustomerCard(
       {Key? key,
       required this.id,
       required this.index,
+      required this.lattitude,
+      required this.longitude,
       required this.cash,
       required this.balance,
       this.name,
@@ -39,6 +41,8 @@ class _CustomerCardState extends State<CustomerCard> {
             context,
             MaterialPageRoute(
                 builder: (context) => CustomerDetails(
+                      lattitude: widget.lattitude,
+                      longitude: widget.longitude,
                       edit:
                           widget.name.toString() == "زبون جديد" ? true : false,
                       balance: widget.balance,
