@@ -1,18 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-import 'package:quds_yaghmour/LocalDB/DataBase/DataBase.dart';
-import 'package:quds_yaghmour/LocalDB/Models/catch-model.dart';
-import 'package:quds_yaghmour/LocalDB/Models/catch-vansale-model.dart';
 import 'package:quds_yaghmour/Screens/settings/settings_card/setting_Card.dart';
-import 'package:quds_yaghmour/Server/domains/domains.dart';
-import 'package:quds_yaghmour/Server/functions/functions.dart';
-import 'package:quds_yaghmour/Server/server.dart' as globals;
-import 'package:quds_yaghmour/Services/data_downloader/data_downloader.dart';
-import 'package:quds_yaghmour/components/button-widget/button-widget.dart';
+import 'package:quds_yaghmour/Server/server.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:http/http.dart' as http;
 import '../../Services/AppBar/appbar_back.dart';
 import '../../Services/Drawer/drawer.dart';
 
@@ -27,303 +16,30 @@ class _SettingsState extends State<Settings> {
   @override
   final GlobalKey<ScaffoldState> _scaffoldState = GlobalKey();
   TextEditingController idController = TextEditingController();
-  DataDownloader dataDownloader = DataDownloader();
-  TextEditingController companyNameController1 = TextEditingController();
-  TextEditingController companyNameController2 = TextEditingController();
-  TextEditingController companyNameController3 = TextEditingController();
-  List<String>? companies = [];
   @override
   void initState() {
     super.initState();
     setSettings();
   }
 
-  setSettings() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? store_id_order = prefs.getString('store_id');
-    String? store_name = prefs.getString('store_name_1');
-    String? store_name_2 = prefs.getString('store_name_2');
-    String? store_name_3 = prefs.getString('store_name_3');
-    List<String>? _companies =
-        await prefs.getStringList("companiesList") ?? [""];
-    globals.isOnline = prefs.getBool('isOnline') ?? true;
-    globals.productImage = prefs.getBool('productImage') ?? true;
-    if (store_id_order.toString() == "null") {
-      idController.text = "1";
-      await prefs.setString('store_id', idController.text);
-    } else {
-      idController.text = store_id_order.toString();
-    }
-    if (store_name.toString() == "null") {
-      companyNameController1.text = "";
-      await prefs.setString('store_name_1', companyNameController1.text);
-    } else {
-      companyNameController1.text = store_name.toString();
-    }
-    if (store_name_2.toString() == "null") {
-      companyNameController2.text = "";
-      await prefs.setString('store_name_2', companyNameController2.text);
-    } else {
-      companyNameController2.text = store_name_2.toString();
-    }
-    if (store_name_3.toString() == "null") {
-      companyNameController3.text = "";
-      await prefs.setString('store_name_3', companyNameController3.text);
-    } else {
-      companyNameController3.text = store_name_3.toString();
-    }
-    companies = _companies;
-    setState(() {});
+  setSettings() {
+    setState(() {
+      idController.text = store_id;
+    });
   }
 
   Widget build(BuildContext context) {
     return Container(
-      color: globals.Main_Color,
+      color: Main_Color,
       child: SafeArea(
         child: Scaffold(
           key: _scaffoldState,
           drawer: DrawerMain(),
           appBar: PreferredSize(
-              child: AppBarBack(
-                title: "الاعدادات",
-              ),
-              preferredSize: Size.fromHeight(50)),
+              child: AppBarBack(), preferredSize: Size.fromHeight(50)),
           body: SingleChildScrollView(
               child: Column(
             children: [
-              Visibility(
-                visible: globals.JUST,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 25, right: 15, left: 15),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Text(
-                        "رقم المخزن",
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Visibility(
-                visible: globals.JUST,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 15, left: 15, top: 5),
-                  child: Container(
-                    height: 50,
-                    width: double.infinity,
-                    child: TextField(
-                      controller: idController,
-                      obscureText: false,
-                      onChanged: (_) async {
-                        SharedPreferences prefs =
-                            await SharedPreferences.getInstance();
-                        await prefs.setString('store_id', idController.text);
-                      },
-                      decoration: InputDecoration(
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              BorderSide(color: Color(0xff34568B), width: 2.0),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              BorderSide(width: 2.0, color: Color(0xffD6D3D3)),
-                        ),
-                        hintText: "رقم المخزن",
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 25, right: 15, left: 15),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    Text(
-                      "أسم الشركة",
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 15, left: 15, top: 5),
-                child: Container(
-                  height: 50,
-                  width: double.infinity,
-                  child: TextField(
-                    controller: companyNameController1,
-                    obscureText: false,
-                    onChanged: (_) async {
-                      SharedPreferences prefs =
-                          await SharedPreferences.getInstance();
-                      await prefs.setString(
-                          'store_name_1', companyNameController1.text);
-                    },
-                    decoration: InputDecoration(
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            BorderSide(color: Color(0xff34568B), width: 2.0),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            BorderSide(width: 2.0, color: Color(0xffD6D3D3)),
-                      ),
-                      hintText: "أسم الشركة",
-                    ),
-                  ),
-                ),
-              ),
-              Visibility(
-                visible: companies!.length == 2 || companies!.length == 3
-                    ? true
-                    : false,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding:
-                          const EdgeInsets.only(top: 25, right: 15, left: 15),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        children: [
-                          Text(
-                            "أسم الشركة الثانية",
-                            style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding:
-                          const EdgeInsets.only(right: 15, left: 15, top: 5),
-                      child: Container(
-                        height: 50,
-                        width: double.infinity,
-                        child: TextField(
-                          controller: companyNameController2,
-                          obscureText: false,
-                          onChanged: (_) async {
-                            SharedPreferences prefs =
-                                await SharedPreferences.getInstance();
-                            await prefs.setString(
-                                'store_name_2', companyNameController2.text);
-                          },
-                          decoration: InputDecoration(
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide(
-                                  color: Color(0xff34568B), width: 2.0),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide(
-                                  width: 2.0, color: Color(0xffD6D3D3)),
-                            ),
-                            hintText: "أسم الشركة الثانية",
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Visibility(
-                visible: companies!.length == 3 ? true : false,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding:
-                          const EdgeInsets.only(top: 25, right: 15, left: 15),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        children: [
-                          Text(
-                            "أسم الشركة الثالثة",
-                            style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding:
-                          const EdgeInsets.only(right: 15, left: 15, top: 5),
-                      child: Container(
-                        height: 50,
-                        width: double.infinity,
-                        child: TextField(
-                          controller: companyNameController3,
-                          obscureText: false,
-                          onChanged: (_) async {
-                            SharedPreferences prefs =
-                                await SharedPreferences.getInstance();
-                            await prefs.setString(
-                                'store_name_3', companyNameController3.text);
-                          },
-                          decoration: InputDecoration(
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide(
-                                  color: Color(0xff34568B), width: 2.0),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide(
-                                  width: 2.0, color: Color(0xffD6D3D3)),
-                            ),
-                            hintText: "أسم الشركة الثالثة",
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Visibility(
-              //   visible: !isOnline,
-              //   child: Padding(
-              //     padding: const EdgeInsets.only(right: 15, left: 15, top: 15),
-              //     child: ButtonWidget(
-              //         name: "تحديث البيانات",
-              //         height: 50,
-              //         width: double.infinity,
-              //         BorderColor: Main_Color,
-              //         FontSize: 18,
-              //         OnClickFunction: () async {
-              //           ValueNotifier<String> message =
-              //               ValueNotifier<String>("Starting...");
-              //           ValueNotifier<double> progress =
-              //               ValueNotifier<double>(0.0);
-              //           showProgressDialog(context, message, progress);
-              //           try {
-              //             await dataDownloader.downloadAndSaveData(
-              //                 progress, message);
-              //           } catch (e) {
-              //             print("error");
-              //             print(e);
-              //             Fluttertoast.showToast(
-              //                 msg: 'Failed to download data');
-              //           } finally {
-              //             if (Navigator.canPop(context)) {
-              //               // ✅ Ensure there is an open dialog before closing
-              //               Navigator.of(context, rootNavigator: true).pop();
-              //             }
-              //           }
-              //         },
-              //         BorderRaduis: 10,
-              //         ButtonColor: Main_Color,
-              //         NameColor: Colors.white),
-              //   ),
-              // ),
               Padding(
                 padding: const EdgeInsets.only(top: 20, right: 25, left: 25),
                 child: Container(
@@ -340,223 +56,17 @@ class _SettingsState extends State<Settings> {
                         color: Colors.white),
                     child: Column(
                       children: [
-                        Visibility(
-                          visible: globals.JUST,
-                          child: Column(
-                            children: [
-                              SettingsCard(
-                                status: globals.isOnline,
-                                Status: () async {
-                                  setState(() {
-                                    globals.isOnline = !globals.isOnline;
-                                  });
-                                  // globals.isOnline = !globals.isOnline;
-                                  if (globals.isOnline) {
-                                    final dbHelper = CartDatabaseHelper();
-                                    List<CatchModel> receipts = await dbHelper
-                                        .getUnuploadedCatchReceipts();
-                                    List<CatchVansaleModel> receiptsVansale =
-                                        await dbHelper
-                                            .getUnuploadedCatchReceiptsVansale();
-
-                                    List<Map<String, dynamic>> localOrders =
-                                        await dbHelper.getPendingOrders();
-
-                                    List<Map<String, dynamic>>
-                                        localOrdersVansale = await dbHelper
-                                            .getPendingOrdersVansale();
-
-                                    if (receipts.isEmpty &&
-                                        receiptsVansale.isEmpty &&
-                                        localOrders.isEmpty &&
-                                        localOrdersVansale.isEmpty) {
-                                      SharedPreferences prefs =
-                                          await SharedPreferences.getInstance();
-                                      await prefs.setBool(
-                                          'isOnline', globals.isOnline);
-                                    } else {
-                                      await syncData(context);
-                                    }
-                                  } else {
-                                    SharedPreferences prefs =
-                                        await SharedPreferences.getInstance();
-                                    await prefs.setBool(
-                                        'isOnline', globals.isOnline);
-                                  }
-                                },
-                                name: "العمل اونلاين",
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 1,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              SettingsCard(
-                                status: globals.productImage,
-                                Status: () async {
-                                  setState(() {
-                                    globals.productImage =
-                                        !globals.productImage;
-                                  });
-                                  SharedPreferences prefs =
-                                      await SharedPreferences.getInstance();
-                                  await prefs.setBool(
-                                      'productImage', globals.productImage);
-                                },
-                                name: "اظهار صورة المنتج",
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 1,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              SettingsCard(
-                                status: globals.ponus1,
-                                Status: () async {
-                                  setState(() {
-                                    globals.ponus1 = !globals.ponus1;
-                                  });
-                                  SharedPreferences prefs =
-                                      await SharedPreferences.getInstance();
-                                  await prefs.setBool('ponus1', globals.ponus1);
-                                },
-                                name: "اظهار بونص 1",
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 1,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              SettingsCard(
-                                status: globals.ponus2,
-                                name: "اظهار بونص 2",
-                                Status: () async {
-                                  setState(() {
-                                    globals.ponus2 = !globals.ponus2;
-                                  });
-                                  SharedPreferences prefs =
-                                      await SharedPreferences.getInstance();
-                                  await prefs.setBool('ponus2', globals.ponus2);
-                                },
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 1,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              SettingsCard(
-                                status: globals.discountSetting,
-                                Status: () async {
-                                  setState(() {
-                                    globals.discountSetting =
-                                        !globals.discountSetting;
-                                  });
-                                  SharedPreferences prefs =
-                                      await SharedPreferences.getInstance();
-                                  await prefs.setBool(
-                                      'discount', globals.discountSetting);
-                                },
-                                name: "اظهار الخصم",
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 1,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              SettingsCard(
-                                status: globals.notes,
-                                Status: () async {
-                                  setState(() {
-                                    globals.notes = !globals.notes;
-                                  });
-                                  SharedPreferences prefs =
-                                      await SharedPreferences.getInstance();
-                                  await prefs.setBool('notes', globals.notes);
-                                },
-                                name: "اظهار الملاحظات",
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 1,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              SettingsCard(
-                                status: globals.existed_qty,
-                                Status: () async {
-                                  setState(() {
-                                    globals.existed_qty = !globals.existed_qty;
-                                  });
-                                  SharedPreferences prefs =
-                                      await SharedPreferences.getInstance();
-                                  await prefs.setBool(
-                                      'existed_qty', globals.existed_qty);
-                                },
-                                name: "اظهار الكمية الموجودة",
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 1,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              SettingsCard(
-                                status: globals.deliveryDate,
-                                Status: () async {
-                                  setState(() {
-                                    globals.deliveryDate =
-                                        !globals.deliveryDate;
-                                  });
-                                  SharedPreferences prefs =
-                                      await SharedPreferences.getInstance();
-                                  await prefs.setBool(
-                                      'deliveryDate', globals.deliveryDate);
-                                },
-                                name: "اظهار تاريخ التسليم",
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Container(
-                                  width: double.infinity,
-                                  height: 1,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                         SettingsCard(
-                          status: globals.order_kashf_from_new_to_old,
+                          status: ponus1,
                           Status: () async {
                             setState(() {
-                              globals.order_kashf_from_new_to_old =
-                                  !globals.order_kashf_from_new_to_old;
+                              ponus1 = !ponus1;
                             });
                             SharedPreferences prefs =
                                 await SharedPreferences.getInstance();
-                            await prefs.setBool('order_kashf_from_new_to_old',
-                                globals.order_kashf_from_new_to_old);
+                            await prefs.setBool('ponus1', ponus1);
                           },
-                          name: "ترتيب كشف الحساب من الأحدث الى الأقدم",
+                          name: "اظهار بونص 1",
                         ),
                         Padding(
                           padding: const EdgeInsets.only(top: 10),
@@ -566,27 +76,181 @@ class _SettingsState extends State<Settings> {
                             color: Colors.grey,
                           ),
                         ),
-                        Visibility(
-                          visible: globals.JUST,
-                          child: Column(
-                            children: [
-                              SettingsCard(
-                                status: globals.desc,
-                                Status: () async {
-                                  setState(() {
-                                    globals.desc = !globals.desc;
-                                  });
-                                  SharedPreferences prefs =
-                                      await SharedPreferences.getInstance();
-                                  await prefs.setBool('desc', globals.desc);
-                                },
-                                name: "اظهار الوصف",
-                              ),
-                              SizedBox(
-                                height: 10,
-                              ),
-                            ],
+                        SettingsCard(
+                          status: ponus2,
+                          name: "اظهار بونص 2",
+                          Status: () async {
+                            setState(() {
+                              ponus2 = !ponus2;
+                            });
+                            SharedPreferences prefs =
+                                await SharedPreferences.getInstance();
+                            await prefs.setBool('ponus2', ponus2);
+                          },
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Container(
+                            width: double.infinity,
+                            height: 1,
+                            color: Colors.grey,
                           ),
+                        ),
+                        SettingsCard(
+                          status: discount,
+                          Status: () async {
+                            setState(() {
+                              discount = !discount;
+                            });
+                            SharedPreferences prefs =
+                                await SharedPreferences.getInstance();
+                            await prefs.setBool('discount', discount);
+                          },
+                          name: "اظهار الخصم",
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Container(
+                            width: double.infinity,
+                            height: 1,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        SettingsCard(
+                          status: notes,
+                          Status: () async {
+                            setState(() {
+                              notes = !notes;
+                            });
+                            SharedPreferences prefs =
+                                await SharedPreferences.getInstance();
+                            await prefs.setBool('notes', notes);
+                          },
+                          name: "اظهار الملاحظات",
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Container(
+                            width: double.infinity,
+                            height: 1,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        SettingsCard(
+                          status: existed_qty,
+                          Status: () async {
+                            setState(() {
+                              existed_qty = !existed_qty;
+                            });
+                            SharedPreferences prefs =
+                                await SharedPreferences.getInstance();
+                            await prefs.setBool('existed_qty', existed_qty);
+                          },
+                          name: "اظهار الكميه الموجوده",
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Container(
+                            width: double.infinity,
+                            height: 1,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        SettingsCard(
+                          status: desc,
+                          Status: () async {
+                            setState(() {
+                              desc = !desc;
+                            });
+                            SharedPreferences prefs =
+                                await SharedPreferences.getInstance();
+                            await prefs.setBool('desc', desc);
+                          },
+                          name: "اظهار الوصف",
+                        ),
+                        // Padding(
+                        //   padding: const EdgeInsets.only(top: 10),
+                        //   child: Container(
+                        //     width: double.infinity,
+                        //     height: 1,
+                        //     color: Colors.grey,
+                        //   ),
+                        // ),
+                        // SettingsCard(
+                        //   status: TAX,
+                        //   Status: () async {
+                        //     setState(() {
+                        //       PRODUCTSESSTHAN1 = !PRODUCTSESSTHAN1;
+                        //     });
+                        //     SharedPreferences prefs =
+                        //         await SharedPreferences.getInstance();
+                        //     await prefs.setBool(
+                        //         'products_less_than_1', PRODUCTSESSTHAN1);
+                        //   },
+                        //   name: "اظهار المنتجات التي كميتها اقل من 1",
+                        // ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Container(
+                            width: double.infinity,
+                            height: 1,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        SettingsCard(
+                          status: print_catch,
+                          Status: () async {
+                            setState(() {
+                              print_catch = !print_catch;
+                            });
+                            SharedPreferences prefs =
+                                await SharedPreferences.getInstance();
+                            await prefs.setBool('print_catch', print_catch);
+                          },
+                          name: "طباعه سند قبض",
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Container(
+                            width: double.infinity,
+                            height: 1,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        SettingsCard(
+                          status: print_sales,
+                          Status: () async {
+                            setState(() {
+                              print_sales = !print_sales;
+                            });
+                            SharedPreferences prefs =
+                                await SharedPreferences.getInstance();
+                            await prefs.setBool('print_sales', print_sales);
+                          },
+                          name: "طباعه اجمالي المبيعات",
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Container(
+                            width: double.infinity,
+                            height: 1,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        SettingsCard(
+                          status: print_order,
+                          Status: () async {
+                            setState(() {
+                              print_order = !print_order;
+                            });
+                            SharedPreferences prefs =
+                                await SharedPreferences.getInstance();
+                            await prefs.setBool('print_order', print_order);
+                          },
+                          name: "طباعه الطلبيه",
+                        ),
+                        SizedBox(
+                          height: 10,
                         )
                       ],
                     )),

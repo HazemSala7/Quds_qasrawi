@@ -11,25 +11,15 @@ import '../../Services/Drawer/drawer.dart';
 import 'package:provider/provider.dart';
 
 class AddProduct extends StatefulWidget {
-  final id, name, qty, customer_id, desc, productBarcode, image, qtyExist;
-  var price, packingNumber, packingPrice, productColors;
-  bool checkProductBarcode, checkProductBarcode20or13, isOnline;
+  final id, name, qty, customer_id, desc;
+  var price;
   AddProduct({
     Key? key,
     this.id,
-    this.qtyExist,
     this.name,
-    required this.isOnline,
-    required this.productBarcode,
-    required this.image,
-    required this.checkProductBarcode,
-    required this.checkProductBarcode20or13,
     this.desc,
     this.customer_id,
     this.qty,
-    required this.productColors,
-    required this.packingNumber,
-    required this.packingPrice,
     required this.price,
   }) : super(key: key);
 
@@ -51,36 +41,23 @@ class _AddProductState extends State<AddProduct> {
   TextEditingController notesController = TextEditingController();
   TextEditingController discountContrller = TextEditingController();
   TextEditingController totalController = TextEditingController();
-  String selectedColor = '';
-  List<String> _Names = [];
-  String type = "";
   var STORE;
 
   setContrllers() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? store_id_order = prefs.getString('store_id');
-    String? _type = prefs.getString('type');
     STORE = store_id_order ?? "";
+
     nameController.text = widget.name;
     descController.text = widget.desc;
     priceController.text = widget.price.toString();
-    qtyController.text = widget.isOnline
-        ? _type.toString() == "vansale"
-            ? widget.qtyExist.toString()
-            : widget.checkProductBarcode20or13
-                ? widget.qtyExist.toString()
-                : widget.qty.toString() == "null"
-                    ? "0"
-                    : widget.qty.toString()
-        : widget.qtyExist.toString();
+    qtyController.text = widget.qty.toString();
     discountContrller.text = "0";
-    qty.text = widget.checkProductBarcode20or13 ? widget.qty.toString() : "1";
+    qty.text = "1";
     var init_total = double.parse(qty.text) *
         double.parse(priceController.text) *
         (1 - (double.parse(discountContrller.text) / 100));
-    totalController.text = init_total.toStringAsFixed(2);
-    type = _type.toString();
-    setState(() {});
+    totalController.text = init_total.toString();
   }
 
   CartProvider? cartProvider;
@@ -123,14 +100,19 @@ class _AddProductState extends State<AddProduct> {
           key: _scaffoldState,
           drawer: DrawerMain(),
           appBar: PreferredSize(
-              child: AppBarBack(
-                title: "اضافة صنف",
-              ),
-              preferredSize: Size.fromHeight(50)),
+              child: AppBarBack(), preferredSize: Size.fromHeight(50)),
           body: SingleChildScrollView(
             child: Container(
               child: Column(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Text(
+                      "اضافة صنف",
+                      style:
+                          TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                   // Padding(
                   //   padding:
                   //       const EdgeInsets.only(top: 20, right: 15, left: 15),
@@ -218,15 +200,21 @@ class _AddProductState extends State<AddProduct> {
                                 fontSize: 16, fontWeight: FontWeight.bold),
                           ),
                         ),
-                        SizedBox(
-                          width: 15,
+                        Visibility(
+                          visible: false,
+                          child: SizedBox(
+                            width: 15,
+                          ),
                         ),
-                        Expanded(
-                          flex: 1,
-                          child: Text(
-                            "الكمية الموجودة",
-                            style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.bold),
+                        Visibility(
+                          visible: false,
+                          child: Expanded(
+                            flex: 1,
+                            child: Text(
+                              "الكمية الموجوده",
+                              style: TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
                           ),
                         ),
                       ],
@@ -252,8 +240,7 @@ class _AddProductState extends State<AddProduct> {
                                           (double.parse(
                                                   discountContrller.text) /
                                               100));
-                                  totalController.text =
-                                      init_total.toStringAsFixed(2);
+                                  totalController.text = init_total.toString();
                                 });
                               },
                               obscureText: false,
@@ -271,29 +258,35 @@ class _AddProductState extends State<AddProduct> {
                             ),
                           ),
                         ),
-                        SizedBox(
-                          width: 15,
+                        Visibility(
+                          visible: false,
+                          child: SizedBox(
+                            width: 15,
+                          ),
                         ),
-                        Expanded(
-                          flex: 1,
-                          child: Container(
-                            height: 50,
-                            child: TextField(
-                              keyboardType: TextInputType.numberWithOptions(
-                                  signed: true, decimal: true),
-                              readOnly: true,
-                              controller: qtyController,
-                              obscureText: false,
-                              decoration: InputDecoration(
-                                focusedBorder: OutlineInputBorder(
-                                  borderSide: BorderSide(
-                                      color: Color(0xff34568B), width: 2.0),
+                        Visibility(
+                          visible: false,
+                          child: Expanded(
+                            flex: 1,
+                            child: Container(
+                              height: 50,
+                              child: TextField(
+                                keyboardType: TextInputType.numberWithOptions(
+                                    signed: true, decimal: true),
+                                readOnly: true,
+                                controller: qtyController,
+                                obscureText: false,
+                                decoration: InputDecoration(
+                                  focusedBorder: OutlineInputBorder(
+                                    borderSide: BorderSide(
+                                        color: Color(0xff34568B), width: 2.0),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderSide: BorderSide(
+                                        width: 2.0, color: Color(0xffD6D3D3)),
+                                  ),
+                                  hintText: "الكمية الموجوده",
                                 ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderSide: BorderSide(
-                                      width: 2.0, color: Color(0xffD6D3D3)),
-                                ),
-                                hintText: "الكمية الموجوده",
                               ),
                             ),
                           ),
@@ -426,7 +419,6 @@ class _AddProductState extends State<AddProduct> {
                       width: double.infinity,
                       child: TextField(
                         controller: descController,
-                        readOnly: true,
                         obscureText: false,
                         decoration: InputDecoration(
                           focusedBorder: OutlineInputBorder(
@@ -462,7 +454,7 @@ class _AddProductState extends State<AddProduct> {
                       height: 50,
                       width: double.infinity,
                       child: TextField(
-                        readOnly: type.toString() == "quds" ? false : true,
+                        readOnly: true,
                         onChanged: (_) async {
                           // if (STORE.toString() == "30" ||
                           //     STORE.toString() == "31" ||
@@ -491,8 +483,7 @@ class _AddProductState extends State<AddProduct> {
                                 (1 -
                                     (double.parse(discountContrller.text) /
                                         100));
-                            totalController.text =
-                                init_total.toStringAsFixed(2);
+                            totalController.text = init_total.toString();
                           });
                         },
                         keyboardType: TextInputType.numberWithOptions(
@@ -514,7 +505,7 @@ class _AddProductState extends State<AddProduct> {
                     ),
                   ),
                   Visibility(
-                    visible: discountSetting,
+                    visible: discount,
                     child: Padding(
                       padding:
                           const EdgeInsets.only(top: 20, right: 15, left: 15),
@@ -531,7 +522,7 @@ class _AddProductState extends State<AddProduct> {
                     ),
                   ),
                   Visibility(
-                    visible: discountSetting,
+                    visible: discount,
                     child: Padding(
                       padding:
                           const EdgeInsets.only(right: 15, left: 15, top: 5),
@@ -548,8 +539,7 @@ class _AddProductState extends State<AddProduct> {
                                   (1 -
                                       (double.parse(discountContrller.text) /
                                           100));
-                              totalController.text =
-                                  init_total.toStringAsFixed(2);
+                              totalController.text = init_total.toString();
                             });
                           },
                           controller: discountContrller,
@@ -606,128 +596,6 @@ class _AddProductState extends State<AddProduct> {
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: widget.productColors == null ||
-                            widget.productColors.isEmpty
-                        ? Container()
-                        : ListView.builder(
-                            itemCount: widget.productColors.length,
-                            physics: NeverScrollableScrollPhysics(),
-                            shrinkWrap: true,
-                            itemBuilder: (context, index) {
-                              final colorData = widget.productColors[index];
-                              String colorCode = colorData['color'];
-                              bool isSelected = selectedColor == colorCode;
-
-                              int quantity = colorData['quantity'] ?? 0;
-                              TextEditingController _countController =
-                                  TextEditingController();
-                              _countController.text = quantity.toString();
-
-                              return Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 8.0),
-                                child: Row(
-                                  children: [
-                                    GestureDetector(
-                                      child: Container(
-                                        width: 50,
-                                        height: 50,
-                                        margin: EdgeInsets.symmetric(
-                                            horizontal: 5.0),
-                                        decoration: BoxDecoration(
-                                          color: Color(
-                                              int.parse('0xFF$colorCode')),
-                                          border: Border.all(
-                                            color: Colors.transparent,
-                                            width: 2.0,
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(width: 10),
-                                    Text(
-                                      'Color: $colorCode',
-                                      style: TextStyle(fontSize: 16),
-                                    ),
-                                    Spacer(),
-                                    Row(
-                                      children: [
-                                        IconButton(
-                                          icon: Icon(Icons.remove),
-                                          onPressed: () {
-                                            setState(() {
-                                              if (quantity > 0) {
-                                                quantity--;
-                                                colorData['quantity'] =
-                                                    quantity;
-                                                int newQuantity = int.tryParse(
-                                                        quantity.toString()) ??
-                                                    0;
-                                                updateProductColorQuantity(
-                                                    index, newQuantity);
-                                              }
-                                            });
-                                          },
-                                        ),
-                                        SizedBox(
-                                          width: 40,
-                                          child: TextField(
-                                            textAlign: TextAlign.center,
-                                            keyboardType: TextInputType.number,
-                                            controller: _countController,
-                                            onChanged: (_) {
-                                              colorData['quantity'] =
-                                                  int.parse(_.toString());
-                                              quantity =
-                                                  int.parse(_.toString());
-                                              int newQuantity = int.tryParse(
-                                                      quantity.toString()) ??
-                                                  0;
-                                              updateProductColorQuantity(
-                                                  index, newQuantity);
-                                              setState(() {});
-                                            },
-                                            onSubmitted: (_) {
-                                              colorData['quantity'] =
-                                                  int.parse(_.toString());
-                                              quantity =
-                                                  int.parse(_.toString());
-                                              int newQuantity = int.tryParse(
-                                                      quantity.toString()) ??
-                                                  0;
-                                              updateProductColorQuantity(
-                                                  index, newQuantity);
-                                              setState(() {});
-                                            },
-                                          ),
-                                        ),
-                                        IconButton(
-                                          icon: Icon(Icons.add),
-                                          onPressed: () {
-                                            setState(() {
-                                              quantity++;
-                                              colorData['quantity'] = quantity;
-                                              int newQuantity = int.tryParse(
-                                                      quantity.toString()) ??
-                                                  0;
-                                              updateProductColorQuantity(
-                                                  index, newQuantity);
-                                            });
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-
                   Visibility(
                     visible: notes,
                     child: Padding(
@@ -789,141 +657,80 @@ class _AddProductState extends State<AddProduct> {
                       onPressed: isButtonDisabled
                           ? null
                           : () {
-                              if (widget.productColors == null ||
-                                  widget.productColors.isEmpty ||
-                                  widget.productColors.length == 0) {
-                                if (double.parse(qty.text) >
-                                    double.parse(qtyController.text == "null"
-                                        ? "0"
-                                        : qtyController.text)) {
-                                  showDialog(
-                                    context: context,
-                                    builder: (BuildContext context) {
-                                      return AlertDialog(
-                                        content: Text(
-                                            'الكميه المطلوبه اكبر من الكميه الموجوده , هل تريد الاستمرار ؟ '),
-                                        actions: <Widget>[
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceAround,
-                                            children: [
-                                              InkWell(
-                                                onTap: () {
-                                                  Navigator.pop(context);
-                                                  send();
-                                                },
-                                                child: Container(
-                                                  width: 100,
-                                                  height: 40,
-                                                  decoration: BoxDecoration(
-                                                      color: Main_Color,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              10)),
-                                                  child: Center(
-                                                    child: Text(
-                                                      "نعم",
-                                                      style: TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          color: Colors.white),
-                                                    ),
+                              if (int.parse(qty.text) >
+                                  int.parse(qtyController.text)) {
+                                showDialog(
+                                  context: context,
+                                  builder: (BuildContext context) {
+                                    return AlertDialog(
+                                      content: Text(
+                                          'الكميه المطلوبه اكبر من الكميه الموجوده , هل تريد الاستمرار ؟ '),
+                                      actions: <Widget>[
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceAround,
+                                          children: [
+                                            InkWell(
+                                              onTap: () {
+                                                Navigator.pop(context);
+                                                send();
+                                              },
+                                              child: Container(
+                                                width: 100,
+                                                height: 40,
+                                                decoration: BoxDecoration(
+                                                    color: Main_Color,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10)),
+                                                child: Center(
+                                                  child: Text(
+                                                    "نعم",
+                                                    style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: Colors.white),
                                                   ),
                                                 ),
                                               ),
-                                              InkWell(
-                                                onTap: () {
-                                                  Navigator.pop(context);
-                                                },
-                                                child: Container(
-                                                  width: 100,
-                                                  height: 40,
-                                                  decoration: BoxDecoration(
-                                                      color: Main_Color,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              10)),
-                                                  child: Center(
-                                                    child: Text(
-                                                      "لا",
-                                                      style: TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          color: Colors.white),
-                                                    ),
+                                            ),
+                                            InkWell(
+                                              onTap: () {
+                                                Navigator.pop(context);
+                                              },
+                                              child: Container(
+                                                width: 100,
+                                                height: 40,
+                                                decoration: BoxDecoration(
+                                                    color: Main_Color,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10)),
+                                                child: Center(
+                                                  child: Text(
+                                                    "لا",
+                                                    style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: Colors.white),
                                                   ),
                                                 ),
                                               ),
-                                            ],
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  );
-                                } else {
-                                  send();
-                                }
-                                setState(() {
-                                  isButtonDisabled = true;
-                                });
-                                _disableButtonForDuration(Duration(seconds: 3));
-                              } else {
-                                for (int i = 0;
-                                    i < widget.productColors.length;
-                                    i++) {
-                                  _Names.add(widget.productColors[i]["color"]
-                                      .toString());
-                                }
-                                for (int i = 0;
-                                    i < widget.productColors.length;
-                                    i++) {
-                                  if (int.parse(widget.productColors[i]
-                                                  ['quantity'] ==
-                                              null
-                                          ? "0"
-                                          : widget.productColors[i]['quantity']
-                                              .toString()) >=
-                                      1) {
-                                    final newItem = CartItem(
-                                      productBarcode: widget.checkProductBarcode
-                                          ? widget.productBarcode.toString()
-                                          : "",
-                                      quantityexists:
-                                          double.parse(widget.qty.toString()),
-                                      colorsNames:
-                                          _Names.map((size) => size.toString())
-                                              .toList(),
-                                      notes: notesController.text == ""
-                                          ? "-"
-                                          : notesController.text,
-                                      color: widget.productColors[i]["color"]
-                                          .toString(),
-                                      productId: widget.id.toString(),
-                                      name: widget.name,
-                                      image: widget.image,
-                                      price: double.parse(priceController.text),
-                                      discount:
-                                          double.parse(discountContrller.text),
-                                      quantity: double.parse(widget
-                                          .productColors[i]['quantity']
-                                          .toString()),
-                                      ponus1: int.parse(
-                                          bonus1Controller.text == ""
-                                              ? "0"
-                                              : bonus1Controller.text),
-                                      ponus2: int.parse(
-                                          bonus2Controller.text == ""
-                                              ? "0"
-                                              : bonus2Controller.text),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     );
-                                    cartProvider!.addToCart(newItem);
-                                    Fluttertoast.showToast(
-                                        msg:
-                                            "تم اضافة هذا المنتج الى الفاتوره بنجاح");
-                                    Navigator.pop(context);
-                                  }
-                                }
+                                  },
+                                );
+                              } else {
+                                send();
                               }
+                              setState(() {
+                                isButtonDisabled =
+                                    true; // Disable the button after being pressed
+                              });
+                              _disableButtonForDuration(Duration(seconds: 3));
                             },
                     ),
                   ),
@@ -951,8 +758,7 @@ class _AddProductState extends State<AddProduct> {
   bool isButtonDisabled = false;
 
   send() async {
-    if (double.parse(qtyController.text == "null" ? "0" : qtyController.text) >
-            0 &&
+    if (int.parse(qtyController.text) > 0 &&
         double.parse(priceController.text.toString()) == 0.0) {
       // Navigator.of(context, rootNavigator: true).pop();
       showDialog(
@@ -1010,44 +816,17 @@ class _AddProductState extends State<AddProduct> {
       );
     } else {
       final newItem = CartItem(
-        productBarcode:
-            widget.checkProductBarcode ? widget.productBarcode.toString() : "",
-        color: "",
-        colorsNames: [],
-        discount: double.parse(discountContrller.text),
-        image: "",
-        notes: notesController.text,
-        ponus2: int.parse(
-            bonus2Controller.text == "" ? "0" : bonus2Controller.text),
-        productId: widget.id.toString(),
-        quantityexists: double.parse(
-            widget.qty.toString() == "null" ? "0" : widget.qty.toString()),
+        productId: widget.id,
+        quantityexists: int.parse(widget.qty.toString()),
         name: widget.name,
         price: double.parse(priceController.text),
-        quantity: double.parse(qty.text),
+        quantity: int.parse(qty.text),
         ponus1: int.parse(
             bonus1Controller.text == "" ? "0" : bonus1Controller.text),
       );
       cartProvider!.addToCart(newItem);
-      Fluttertoast.showToast(msg: "تم اضافة هذا المنتج الى الفاتوره بنجاح");
+      Fluttertoast.showToast(msg: "تم اضافه هذا المنتج الى الفاتوره بنجاح");
       Navigator.pop(context);
     }
-  }
-
-  double calculateTotal() {
-    double totalPrice = 0.0;
-    for (var colorData in widget.productColors) {
-      int quantity = colorData['quantity'] ?? 0;
-      double colorPrice = quantity * double.parse(priceController.text);
-      totalPrice += colorPrice;
-    }
-    return totalPrice;
-  }
-
-  void updateProductColorQuantity(int index, int newQuantity) {
-    setState(() {
-      widget.productColors[index]['quantity'] = newQuantity;
-      totalController.text = calculateTotal().toStringAsFixed(2);
-    });
   }
 }

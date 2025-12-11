@@ -4,13 +4,11 @@ import 'package:quds_yaghmour/Server/server.dart';
 import '../../customer_details/customer_details.dart';
 
 class CatchCard extends StatefulWidget {
-  final name, phone, balance, id, lattitude, longitude;
+  final name, phone, balance, id;
 
   CatchCard(
       {Key? key,
       required this.id,
-      required this.lattitude,
-      required this.longitude,
       this.name,
       this.phone,
       required this.balance})
@@ -65,15 +63,10 @@ class _CatchCardState extends State<CatchCard> {
                   child: Center(
                     child: InkWell(
                       onTap: () {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (context) => CustomerDetails(
-                                      lattitude: widget.lattitude,
-                                      longitude: widget.longitude,
-                                      edit: false,
-                                      balance: widget.balance,
-                                    )));
+                        // Navigator.push(
+                        //     context,
+                        //     MaterialPageRoute(
+                        //         builder: (context) => CustomerDetails()));
                       },
                       child: Text(
                         widget.phone,

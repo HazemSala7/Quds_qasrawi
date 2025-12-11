@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:quds_yaghmour/LocalDB/Models/product-model-vansale.dart';
 import '../DataBase/DataBase.dart';
 import '../Models/CartModel.dart';
 
@@ -27,18 +26,6 @@ class CartProvider extends ChangeNotifier {
     return total;
   }
 
-  // Future<void> addToCart(CartItem item) async {
-  //   await _dbHelper.insertCartItem(item);
-  //   _cartItems.add(item);
-  //   // Refresh _cartItems with the latest data from the database
-  //   _cartItems = await _dbHelper.getCartItems();
-  //   notifyListeners();
-  //   print("test");
-  //   // Print cart items with product IDs as JSON
-  //   List<int?> productIds = _cartItems.map((item) => item.productId).toList();
-  //   print("jsonEncode(productIds)");
-  //   print(jsonEncode(productIds));
-  // }
   Future<void> addToCart(CartItem item) async {
     final existingIndex = _cartItems
         .indexWhere((cartItem) => cartItem.productId == item.productId);
@@ -64,25 +51,6 @@ class CartProvider extends ChangeNotifier {
     await _dbHelper.deleteCartItem(item.id!);
     _cartItems.remove(item);
     notifyListeners();
-  }
-
-  void updateCartItemQuantity(int productId, double newQuantity) async {
-    ProductVansale? cartItem =
-        await _dbHelper.getProductVansaleItemByProductId(productId);
-    if (cartItem != null) {
-      double currentQuantity = double.parse(cartItem.quantity.toString());
-      double updatedQuantity = currentQuantity - newQuantity;
-      if (updatedQuantity < 0) {
-        updatedQuantity = 0;
-      }
-      cartItem.quantity = updatedQuantity.toString();
-      cartItem.id = productId.toString();
-      await _dbHelper.updateProductVansaleItem(cartItem);
-      _cartItems = await _dbHelper.getCartItems();
-      notifyListeners();
-    } else {
-      print("Cart item with productId $productId not found in database.");
-    }
   }
 
   Future<void> clearCart() async {
@@ -111,12 +79,8 @@ class CartProvider extends ChangeNotifier {
         'name': item.name,
         'price': item.price,
         'quantity': item.quantity,
-        'discount': item.discount,
-        'color': item.color,
         'ponus1': item.ponus1,
-        'ponus2': item.ponus2,
-        'notes': item.notes,
-        'productBarcode': item.productBarcode,
+        'quantityexists': item.quantityexists,
       };
       productsArray.add(productData);
     }

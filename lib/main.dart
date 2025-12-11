@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'dart:ui' as ui show Canvas, Paint, Path;
+import 'package:sizer/sizer.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import 'package:quds_yaghmour/LocalDB/Provider/refresh-provider.dart';
 import 'LocalDB/Provider/CartProvider.dart';
 import 'Screens/login_screen/login_page.dart';
 import 'package:provider/provider.dart';
@@ -14,13 +15,13 @@ void main() async {
 Locale locale = Locale("ar", "AE");
 
 bool cur = false;
+String scanBarcode = '';
 
 class Quds extends StatefulWidget {
   const Quds({Key? key}) : super(key: key);
 
   @override
   State<Quds> createState() => _QudsState();
-
   static _QudsState? of(BuildContext context) =>
       context.findAncestorStateOfType<_QudsState>();
 }
@@ -28,12 +29,10 @@ class Quds extends StatefulWidget {
 class _QudsState extends State<Quds> {
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => CartProvider()),
-          ChangeNotifierProvider(create: (_) => RefreshProvider()),
-        ],
-        child: MaterialApp(
+    return ChangeNotifierProvider(
+      create: (_) => CartProvider(),
+      child: Sizer(builder: (context, orientation, deviceType) {
+        return MaterialApp(
           localizationsDelegates: [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
@@ -50,8 +49,10 @@ class _QudsState extends State<Quds> {
               textTheme:
                   GoogleFonts.tajawalTextTheme(Theme.of(context).textTheme)),
           debugShowCheckedModeBanner: false,
-          title: 'Quds',
+          title: 'Qasrawi Vansale',
           home: LoginScreen(),
-        ));
+        );
+      }),
+    );
   }
 }

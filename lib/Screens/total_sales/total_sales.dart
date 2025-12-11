@@ -5,10 +5,13 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:pdf/pdf.dart';
 import 'package:quds_yaghmour/Screens/total_sales/total_sales_card/total_sales_card.dart';
-import 'package:quds_yaghmour/Server/domains/domains.dart';
 import 'package:quds_yaghmour/Services/AppBar/appbar_back.dart';
+import 'package:flutter_file_dialog/flutter_file_dialog.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+import 'package:pdf/pdf.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:typed_data';
@@ -29,6 +32,84 @@ class TotalSales extends StatefulWidget {
 
 class _TotalSalesState extends State<TotalSales> {
   @override
+  // final BluePrintPos _bluePrintPos = BluePrintPos.instance;
+  // List<BlueDevice> _blueDevices = <BlueDevice>[];
+  // BlueDevice? _selectedDevice;
+  // bool _isLoading = false;
+  // int _loadingAtIndex = -1;
+
+  // Future<void> _onPrintReceipt() async {
+  //   final ReceiptSectionText receiptText = ReceiptSectionText();
+  //   String pname = "جل سليكون مثبت للشعر 500مل زهر";
+  //   receiptText.addText("أسم الزبون : حازم صلاح");
+  //   receiptText.addText(
+  //       "المنتج  &nbsp;&nbsp; الكميه &nbsp;&nbsp; السعر  &nbsp; &nbsp; المبلغ",
+  //       size: ReceiptTextSizeType.medium,
+  //       alignment: ReceiptAlignment.center);
+  //   receiptText.addText(
+  //       "ــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ",
+  //       size: ReceiptTextSizeType.medium,
+  //       alignment: ReceiptAlignment.center);
+
+  //   for (int i = 0; i < 5; i++) {
+  //     receiptText.addText(
+  //         "${pname.length > 7 ? pname.substring(
+  //               0,
+  //               7,
+  //             ) + '..' : pname} &nbsp;&nbsp;&nbsp; 5 &nbsp;&nbsp;&nbsp; &nbsp; 150  &nbsp;&nbsp;&nbsp;&nbsp; 1500",
+  //         size: ReceiptTextSizeType.medium,
+  //         alignment: ReceiptAlignment.center);
+  //     receiptText.addText(pname.length > 7 ? pname.substring(7) : pname);
+  //     receiptText.addText(
+  //         "ــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ",
+  //         size: ReceiptTextSizeType.medium,
+  //         alignment: ReceiptAlignment.center);
+  //   }
+
+  //   receiptText.addText(
+  //     'المجموع النهائي : 4550',
+  //     alignment: ReceiptAlignment.right,
+  //     size: ReceiptTextSizeType.medium,
+  //     // style: ReceiptTextStyleType.bold,
+  //   );
+  //   await _bluePrintPos.printReceiptText(receiptText);
+
+  //   // Text after QR
+  //   final ReceiptSectionText receiptSecondText = ReceiptSectionText();
+  //   receiptSecondText.addText('Powered By Hazem Salah',
+  //       size: ReceiptTextSizeType.large);
+  //   // receiptSecondText.addSpacer();
+  //   await _bluePrintPos.printReceiptText(receiptSecondText, feedCount: 1);
+  // }
+
+  // void _onDisconnectDevice() {
+  //   _bluePrintPos.disconnect().then((ConnectionStatus status) {
+  //     if (status == ConnectionStatus.disconnect) {
+  //       setState(() {
+  //         _selectedDevice = null;
+  //       });
+  //     }
+  //   });
+  // }
+
+  // void _onSelectDevice(int index) {
+  //   setState(() {
+  //     _isLoading = true;
+  //     _loadingAtIndex = index;
+  //   });
+  //   final BlueDevice blueDevice = _blueDevices[index];
+  //   _bluePrintPos.connect(blueDevice).then((ConnectionStatus status) {
+  //     if (status == ConnectionStatus.connected) {
+  //       setState(() => _selectedDevice = blueDevice);
+  //     } else if (status == ConnectionStatus.timeout) {
+  //       _onDisconnectDevice();
+  //     } else {
+  //       print('$runtimeType - something wrong');
+  //     }
+  //     setState(() => _isLoading = false);
+  //   });
+  // }
+
   final GlobalKey<ScaffoldState> _scaffoldState = GlobalKey();
   Widget build(BuildContext context) {
     return Container(
@@ -38,13 +119,252 @@ class _TotalSalesState extends State<TotalSales> {
         key: _scaffoldState,
         drawer: DrawerMain(),
         appBar: PreferredSize(
-            child: AppBarBack(
-              title: "اجمالي المبيعات",
-            ),
-            preferredSize: Size.fromHeight(50)),
+            child: AppBarBack(), preferredSize: Size.fromHeight(50)),
         body: SingleChildScrollView(
           child: Column(
             children: [
+              Visibility(
+                visible: print_sales,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 20, top: 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      InkWell(
+                          onTap: () async {
+                            // if (await Permission.storage.request().isGranted) {
+                            var arabicFont = pw.Font.ttf(await rootBundle
+                                .load("assets/fonts/Hacen_Tunisia.ttf"));
+                            List<pw.Widget> widgets = [];
+                            final title = pw.Column(
+                              children: [
+                                pw.Center(
+                                  child: pw.Directionality(
+                                    textDirection: pw.TextDirection.rtl,
+                                    child: pw.Text(
+                                      "احمالي المبيعات",
+                                      style: pw.TextStyle(fontSize: 20),
+                                    ),
+                                  ),
+                                ),
+                                pw.SizedBox(
+                                  height: 20,
+                                ),
+                              ],
+                            );
+                            widgets.add(title);
+                            final firstrow = pw.Row(
+                              mainAxisAlignment:
+                                  pw.MainAxisAlignment.spaceAround,
+                              children: [
+                                pw.Directionality(
+                                  textDirection: pw.TextDirection.rtl,
+                                  child: pw.Expanded(
+                                    flex: 2,
+                                    child: pw.Center(
+                                      child: pw.Text(
+                                        "الخصم",
+                                        style: pw.TextStyle(fontSize: 14),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                pw.Directionality(
+                                  textDirection: pw.TextDirection.rtl,
+                                  child: pw.Expanded(
+                                    flex: 2,
+                                    child: pw.Center(
+                                      child: pw.Text(
+                                        "الذمم",
+                                        style: pw.TextStyle(fontSize: 14),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                pw.Directionality(
+                                  textDirection: pw.TextDirection.rtl,
+                                  child: pw.Expanded(
+                                    flex: 2,
+                                    child: pw.Center(
+                                      child: pw.Text(
+                                        "نقدا",
+                                        style: pw.TextStyle(fontSize: 14),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                pw.Directionality(
+                                  textDirection: pw.TextDirection.rtl,
+                                  child: pw.Expanded(
+                                    flex: 3,
+                                    child: pw.Center(
+                                      child: pw.Text(
+                                        "اجمالي المبيعات",
+                                        style: pw.TextStyle(fontSize: 14),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                            widgets.add(firstrow);
+                            final firstpadding = pw.Padding(
+                              padding: pw.EdgeInsets.only(top: 10),
+                              child: pw.Container(
+                                width: double.infinity,
+                                height: 2,
+                                color: PdfColors.grey,
+                              ),
+                            );
+                            widgets.add(firstpadding);
+                            final listview = pw.Padding(
+                              padding: const pw.EdgeInsets.only(
+                                  right: 15, left: 15, top: 15),
+                              child: pw.Container(
+                                child: pw.Column(
+                                  children: [
+                                    pw.Row(
+                                      mainAxisAlignment:
+                                          pw.MainAxisAlignment.spaceAround,
+                                      children: [
+                                        pw.Directionality(
+                                          textDirection: pw.TextDirection.rtl,
+                                          child: pw.Expanded(
+                                            flex: 2,
+                                            child: pw.Center(
+                                              child: pw.Text(
+                                                "$discount",
+                                                style: pw.TextStyle(
+                                                    fontWeight:
+                                                        pw.FontWeight.bold,
+                                                    fontSize: 14),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        pw.Directionality(
+                                          textDirection: pw.TextDirection.rtl,
+                                          child: pw.Expanded(
+                                            flex: 2,
+                                            child: pw.Center(
+                                              child: pw.Text(
+                                                "$rece",
+                                                style: pw.TextStyle(
+                                                    fontWeight:
+                                                        pw.FontWeight.bold,
+                                                    fontSize: 14),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        pw.Directionality(
+                                          textDirection: pw.TextDirection.rtl,
+                                          child: pw.Expanded(
+                                            flex: 2,
+                                            child: pw.Center(
+                                              child: pw.Text(
+                                                "$cash",
+                                                style:
+                                                    pw.TextStyle(fontSize: 14),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        pw.Directionality(
+                                          textDirection: pw.TextDirection.rtl,
+                                          child: pw.Expanded(
+                                            flex: 3,
+                                            child: pw.Center(
+                                              child: pw.Text(
+                                                "$total",
+                                                style: pw.TextStyle(
+                                                    fontWeight:
+                                                        pw.FontWeight.bold,
+                                                    fontSize: 14),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    pw.Padding(
+                                      padding:
+                                          const pw.EdgeInsets.only(top: 10),
+                                      child: pw.Container(
+                                        width: double.infinity,
+                                        height: 2,
+                                        color: PdfColors.grey,
+                                      ),
+                                    )
+                                  ],
+                                ),
+                              ),
+                            );
+                            widgets.add(listview);
+
+                            final pdf = pw.Document();
+                            pdf.addPage(
+                              pw.MultiPage(
+                                theme: pw.ThemeData.withFont(
+                                  base: arabicFont,
+                                ),
+                                pageFormat: PdfPageFormat.a4,
+                                build: (context) =>
+                                    widgets, //here goes the widgets list
+                              ),
+                            );
+                            Printing.layoutPdf(
+                              onLayout: (PdfPageFormat format) async =>
+                                  pdf.save(),
+                            );
+
+                            // } else {
+                            //   Fluttertoast.showToast(
+                            //     msg:
+                            //         "فشلت عمليه التنزيل , الرجاء المحاوله فيما بعد",
+                            //     toastLength: Toast.LENGTH_SHORT,
+                            //     gravity: ToastGravity.BOTTOM,
+                            //   );
+                            // }
+                            // _generatePdf();
+                            // ZebraPrinter zebraPrinter =
+                            //     await Zebrautility.getPrinterInstance(
+                            //         onPrinterFound: onPrinterFound(
+                            //             'hoid-connect', '192.168.43.80', true),
+                            //         onPrinterDiscoveryDone:
+                            //             onPrinterDiscoveryDone,
+                            //         onChangePrinterStatus: onChangePrinterStatus,
+                            //         onPermissionDenied: onPermissionDenied);
+                            //                          // Fluttertoast.showToast(
+                            //   msg: "PDF downloaded successfully!",
+                            //   toastLength: Toast.LENGTH_SHORT,
+                            //   gravity: ToastGravity.BOTTOM,
+                            // );
+                          },
+                          child: Container(
+                              height: 40,
+                              width: 70,
+                              decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  color: Main_Color),
+                              child: Center(
+                                  child: Text(
+                                "PDF",
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white),
+                              )))),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 20),
+                child: Text(
+                  "اجمالي المبيعات",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.only(top: 40),
                 child: Container(
@@ -213,7 +533,7 @@ class _TotalSalesState extends State<TotalSales> {
       'ContentType': 'application/json'
     };
     var url =
-        '${AppLink.totalSales}/${company_id.toString()}/${salesman_id.toString()}/${formattedDate}';
+        'http://app.qasrawi.ps:8800/quds_qasrawi/api/total_sales/${company_id.toString()}/${salesman_id.toString()}/${formattedDate}';
 
     var response = await http.get(Uri.parse(url), headers: headers);
     var res = jsonDecode(response.body);

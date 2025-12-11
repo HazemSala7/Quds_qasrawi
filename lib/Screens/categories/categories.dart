@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:quds_yaghmour/LocalDB/DataBase/DataBase.dart';
 import 'package:quds_yaghmour/Screens/products/products.dart';
 import 'package:quds_yaghmour/Server/server.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -29,13 +28,17 @@ class _CategoriesState extends State<Categories> {
         key: _scaffoldState,
         drawer: DrawerMain(),
         appBar: PreferredSize(
-            child: AppBarBack(
-              title: "الأقسام الرئيسية",
-            ),
-            preferredSize: Size.fromHeight(50)),
+            child: AppBarBack(), preferredSize: Size.fromHeight(50)),
         body: SingleChildScrollView(
           child: Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 20),
+                child: Text(
+                  "الأقسام",
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.only(top: 40, right: 20, left: 20),
                 child: FutureBuilder(
@@ -57,16 +60,12 @@ class _CategoriesState extends State<Categories> {
                       return Column(
                         children: [
                           InkWell(
-                            onTap: () async {
-                              SharedPreferences prefs =
-                                  await SharedPreferences.getInstance();
-                              String? type = await prefs.getString('type');
+                            onTap: () {
                               Navigator.push(
                                   context,
                                   MaterialPageRoute(
                                       builder: (context) => Products(
                                             category_id: "all",
-                                            type: type.toString(),
                                             id: widget.id,
                                             name: widget.name,
                                           )));
@@ -141,14 +140,13 @@ class _CategoriesState extends State<Categories> {
 
   Widget category({String name = "", int id = 0}) {
     return InkWell(
-      onTap: () async {
-        SharedPreferences prefs = await SharedPreferences.getInstance();
-        String? type = await prefs.getString('type');
+      onTap: () {
+        // Navigator.push(
+        //     context, MaterialPageRoute(builder: (context) => Screen()));
         Navigator.push(
             context,
             MaterialPageRoute(
                 builder: (context) => Products(
-                      type: type,
                       category_id: id.toString(),
                       id: widget.id,
                       name: widget.name,
@@ -180,33 +178,10 @@ class _CategoriesState extends State<Categories> {
   getCategories() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     int? company_id = prefs.getInt('company_id');
-    bool isOnline = prefs.getBool('isOnline') ?? true;
-    print("isOnline");
-    print(isOnline);
-
-    if (isOnline) {
-      print("1");
-      var url =
-          'https://yaghm.com/admin/api/categories/${company_id.toString()}';
-      var response = await http.get(Uri.parse(url));
-
-      if (response.statusCode == 200) {
-        var res = jsonDecode(response.body);
-        return res; // Return categories fetched from API
-      } else {
-        throw Exception('Failed to load categories from API');
-      }
-    } else {
-      print("2");
-      CartDatabaseHelper _dbHelper = CartDatabaseHelper();
-      List<Map<String, dynamic>> localCategories =
-          await _dbHelper.getCategories();
-
-      if (localCategories.isNotEmpty) {
-        return {'categories': localCategories};
-      } else {
-        throw Exception('No categories found in local database');
-      }
-    }
+    var url =
+        'http://app.qasrawi.ps:8800/quds_qasrawi/api/categories/${company_id.toString()}';
+    var response = await http.get(Uri.parse(url));
+    var res = jsonDecode(response.body);
+    return res;
   }
 }

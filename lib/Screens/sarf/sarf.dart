@@ -2,10 +2,8 @@ import 'dart:convert';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:quds_yaghmour/Screens/catches/catch_card/catch_card.dart';
 import 'package:quds_yaghmour/Screens/total_receivables/total_card/total_card.dart';
-import 'package:quds_yaghmour/Server/domains/domains.dart';
 import 'package:quds_yaghmour/Services/AppBar/appbar_back.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,17 +21,6 @@ class Sarf extends StatefulWidget {
 class _SarfState extends State<Sarf> {
   @override
   final GlobalKey<ScaffoldState> _scaffoldState = GlobalKey();
-  bool showWithdrawnReceipts = false;
-  String? userType;
-  var Qadbs;
-
-  void getUserType() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    setState(() {
-      userType = prefs.getString('type');
-    });
-  }
-
   Widget build(BuildContext context) {
     return Container(
       color: Main_Color,
@@ -42,13 +29,17 @@ class _SarfState extends State<Sarf> {
         key: _scaffoldState,
         drawer: DrawerMain(),
         appBar: PreferredSize(
-            child: AppBarBack(
-              title: "سندات صرف",
-            ),
-            preferredSize: Size.fromHeight(50)),
+            child: AppBarBack(), preferredSize: Size.fromHeight(50)),
         body: SingleChildScrollView(
           child: Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 20),
+                child: Text(
+                  "سندات صرف",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.only(right: 25, left: 25, top: 25),
                 child: Row(
@@ -116,226 +107,107 @@ class _SarfState extends State<Sarf> {
                   ],
                 ),
               ),
-              Visibility(
-                visible: userType == "quds",
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 10, left: 25),
-                  child: Row(
-                    children: [
-                      Checkbox(
-                        value: showWithdrawnReceipts,
-                        onChanged: (bool? value) {
-                          setState(() {
-                            showWithdrawnReceipts = value!;
-                            Qadbs = [];
-                            start_date.text == "" ? getSarfs() : filterSarfs();
-                          });
-                        },
-                      ),
-                      Text(
-                        "عرض الكل ",
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               Padding(
-                padding: const EdgeInsets.only(top: 40),
+                padding: const EdgeInsets.only(right: 15, left: 15, top: 40),
                 child: Container(
-                  height: 40,
-                  child: Row(
+                  child: Column(
                     children: [
-                      Expanded(
-                        flex: 2,
-                        child: Container(
-                          decoration: BoxDecoration(
-                              color: Main_Color,
-                              border: Border.all(color: Colors.white)),
-                          child: Center(
-                            child: Text(
-                              "#الزبون",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                  color: Colors.white),
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 1,
+                            child: Center(
+                              child: Text(
+                                "رقم الزبون",
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 16),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 3,
-                        child: Container(
-                          decoration: BoxDecoration(
-                              color: Main_Color,
-                              border: Border.all(color: Color(0xffD6D3D3))),
-                          child: Center(
-                            child: Text(
-                              "أسم الزبون",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                  color: Colors.white),
+                          Expanded(
+                            flex: 2,
+                            child: Center(
+                              child: Text(
+                                "أسم الزبون",
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 16),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 3,
-                        child: Container(
-                          decoration: BoxDecoration(
-                              color: Main_Color,
-                              border: Border.all(color: Color(0xffD6D3D3))),
-                          child: Center(
-                            child: Text(
-                              "الشيكات",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: Colors.white),
+                          Expanded(
+                            flex: 2,
+                            child: Center(
+                              child: Text(
+                                "المبلغ",
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 16),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 3,
-                        child: Container(
-                          decoration: BoxDecoration(
-                              color: Main_Color,
-                              border: Border.all(color: Color(0xffD6D3D3))),
-                          child: Center(
-                            child: Text(
-                              "نقدا",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: Colors.white),
+                          Expanded(
+                            flex: 2,
+                            child: Center(
+                              child: Text(
+                                "التاريخ",
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 16),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                      Expanded(
-                        flex: 3,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
                         child: Container(
-                          decoration: BoxDecoration(
-                              color: Main_Color,
-                              border: Border.all(color: Color(0xffD6D3D3))),
-                          child: Center(
-                            child: Text(
-                              "الخصم",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: Colors.white),
-                            ),
-                          ),
+                          width: double.infinity,
+                          height: 2,
+                          color: Color(0xffD6D3D3),
                         ),
-                      ),
-                      Expanded(
-                        flex: 3,
-                        child: Container(
-                          decoration: BoxDecoration(
-                              color: Main_Color,
-                              border: Border.all(color: Colors.white)),
-                          child: Center(
-                            child: Text(
-                              "التاريخ",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: Colors.white),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 3,
-                        child: Container(
-                          decoration: BoxDecoration(
-                              color: Main_Color,
-                              border: Border.all(color: Colors.white)),
-                          child: Center(
-                            child: Text(
-                              "ملاحظات",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: Colors.white),
-                            ),
-                          ),
-                        ),
-                      ),
+                      )
                     ],
                   ),
                 ),
               ),
-              Qadbs == null
-                  ? Container(
+              FutureBuilder(
+                future: start_date.text != "" ? filterQabds() : getCustomers(),
+                builder: (BuildContext context, AsyncSnapshot snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Container(
                       width: double.infinity,
                       height: MediaQuery.of(context).size.height * 0.4,
                       child: SpinKitPulse(
                         color: Main_Color,
                         size: 60,
                       ),
-                    )
-                  : Qadbs.length == 0
-                      ? Container(
-                          width: double.infinity,
-                          height: MediaQuery.of(context).size.height * 0.4,
-                          child: Center(
-                            child: Text(
-                              "لا يوجد أي سند قبض ",
-                              style: TextStyle(fontSize: 24),
-                            ),
-                          ))
-                      : ListView.builder(
-                          itemCount: Qadbs.length,
-                          shrinkWrap: true,
-                          physics: NeverScrollableScrollPhysics(),
-                          itemBuilder: (context, index) {
-                            return CatchCard(
-                              lattitude: (Qadbs[index]['customer'] is Map &&
-                                      Qadbs[index]['customer'] != "-" &&
-                                      Qadbs[index]['customer'] != "")
-                                  ? double.tryParse(Qadbs[index]['customer']
-                                              ["latitude"]
-                                          .toString()) ??
-                                      0.0
-                                  : 0.0,
-                              longitude: (Qadbs[index]['customer'] is Map &&
-                                      Qadbs[index]['customer'] != "-" &&
-                                      Qadbs[index]['customer'] != "")
-                                  ? double.tryParse(Qadbs[index]['customer']
-                                              ["longitude"]
-                                          .toString()) ??
-                                      0.0
-                                  : 0.0,
-                              uniqueID: Qadbs[index]['id'],
-                              id: Qadbs[index]['customer_id'] ?? "0",
-                              printed: Qadbs[index]['printed'] ?? "1",
-                              cash:
-                                  double.parse(Qadbs[index]['cash'].toString()),
-                              chaks:
-                                  double.parse(Qadbs[index]['chks'].toString()),
-                              discount: double.parse(
-                                  Qadbs[index]['discount'].toString()),
-                              balance: double.parse(
-                                      Qadbs[index]['chks'].toString()) +
-                                  double.parse(
-                                      Qadbs[index]['cash'].toString()) +
-                                  double.parse(
-                                      Qadbs[index]['discount'].toString()),
-                              name: (Qadbs[index]['customer'] is Map &&
-                                      Qadbs[index]['customer'] != "-" &&
-                                      Qadbs[index]['customer'] != "")
-                                  ? Qadbs[index]['customer']["c_name"] ?? "-"
-                                  : "-",
-                              phone: Qadbs[index]['q_date'] ?? "",
-                              notes: Qadbs[index]['notes'] ?? "",
-                            );
-                          },
-                        ),
+                    );
+                  } else {
+                    if (snapshot.data != null) {
+                      var Customers = snapshot.data["qabds"];
+                      return ListView.builder(
+                        itemCount: Customers.length,
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        itemBuilder: (context, index) {
+                          return CatchCard(
+                            id: Customers[index]['customer_id'] ?? "0",
+                            balance: double.parse(Customers[index]['chks']) +
+                                double.parse(Customers[index]['cash']) +
+                                double.parse(Customers[index]['discount']),
+                            name: Customers[index]['customer']["c_name"] ?? "",
+                            phone: Customers[index]['q_date'] ?? "",
+                          );
+                        },
+                      );
+                    } else {
+                      return Center(
+                          child: SizedBox(
+                              height: 40,
+                              width: 40,
+                              child: CircularProgressIndicator()));
+                    }
+                  }
+                },
+              ),
             ],
           ),
         ),
@@ -358,8 +230,6 @@ class _SarfState extends State<Sarf> {
   void initState() {
     super.initState();
     setControllers();
-    getSarfs();
-    getUserType();
   }
 
   setStart() async {
@@ -378,15 +248,10 @@ class _SarfState extends State<Sarf> {
       //you can implement different kind of Date Format here according to your requirement
 
       setState(() {
-        Qadbs = [];
-        start_date.text = formattedDate;
-        filterSarfs();
+        start_date.text = formattedDate; //set output date to TextField value.
       });
     } else {
-      setState(() {
-        Qadbs = [];
-        getSarfs();
-      });
+      // print("Date is not selected");
     }
   }
 
@@ -399,119 +264,55 @@ class _SarfState extends State<Sarf> {
         lastDate: DateTime(2101));
 
     if (pickedDate != null) {
+      // print(pickedDate); //pickedDate output format => 2021-03-10 00:00:00.000
       String formattedDate = DateFormat('yyyy-MM-dd').format(pickedDate);
+      // print(
+      //     formattedDate); //formatted date output using intl package =>  2021-03-16
+      //you can implement different kind of Date Format here according to your requirement
+
       setState(() {
-        Qadbs = [];
-        end_date.text = formattedDate;
-        filterSarfs();
+        end_date.text = formattedDate; //set output date to TextField value.
       });
     } else {
-      setState(() {
-        Qadbs = [];
-        getSarfs();
-      });
+      // print("Date is not selected");
     }
   }
 
   bool fun = false;
-  double chksTotal = 0.0;
-  double cashTotal = 0.0;
-  double discountTotal = 0.0;
   TextEditingController searchController = TextEditingController();
-  filterSarfs() async {
+  filterQabds() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? token = prefs.getString('access_token');
-    String? type = prefs.getString('type');
     int? company_id = prefs.getInt('company_id');
     int? salesman_id = prefs.getInt('salesman_id');
     var headers = {
       'Authorization': 'Bearer $token',
       'ContentType': 'application/json'
     };
-    String downloadedParam = showWithdrawnReceipts ? "&downloaded=1" : "";
-    var url = type.toString() == "quds"
-        ? '${AppLink.filterCatchesReceiptSarfQuds}/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}$downloadedParam'
-        : '${AppLink.vansaleFilterSarfs}/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}';
-    var finalUrl = showWithdrawnReceipts ? url : '$url&downloaded=1';
-    var response = await http.get(Uri.parse(finalUrl), headers: headers);
+    var url =
+        'http://app.qasrawi.ps:8800/quds_qasrawi/api/filter_sarfs/$company_id/$salesman_id?start_date=${start_date.text}&end_date=${end_date.text}';
+    var response = await http.get(Uri.parse(url), headers: headers);
     var res = jsonDecode(response.body);
-
-    setState(() {
-      Qadbs = res["qabds"];
-      chksTotal = double.parse(res["totals"]["chks"].toString());
-      cashTotal = double.parse(res["totals"]["cash"].toString());
-      discountTotal = double.parse(res["totals"]["discount"].toString());
-    });
+    return res;
   }
 
-  getSarfs() async {
+  getCustomers() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? token = prefs.getString('access_token');
-    String? type = prefs.getString('type');
     int? company_id = prefs.getInt('company_id');
     int? salesman_id = prefs.getInt('salesman_id');
 
-// if (isOnline) {
-    // Online: Fetch from API
-
     var headers = {
       'Authorization': 'Bearer $token',
-      'Content-Type': 'application/json'
+      'ContentType': 'application/json'
     };
 
-    var baseUrl = type.toString() == "quds"
-        ? '${AppLink.CatchesReceiptSarfQuds}/${company_id.toString()}/${salesman_id.toString()}'
-        : '${AppLink.vansaleSarfs}/${company_id.toString()}/${salesman_id.toString()}';
-
-// Append show_undownloaded=true if showWithdrawnReceipts is false
     var url =
-        showWithdrawnReceipts ? baseUrl : '$baseUrl?show_undownloaded=true';
-    print("url");
-    print(url);
+        'http://app.qasrawi.ps:8800/quds_qasrawi/api/sarfs/${company_id.toString()}/${salesman_id.toString()}';
+    var response = await http.get(Uri.parse(url), headers: headers);
+    var res = jsonDecode(response.body);
 
-    try {
-      var response = await http.get(Uri.parse(url), headers: headers);
-      var res = jsonDecode(response.body);
-
-      setState(() {
-        Qadbs = res["qabds"];
-        chksTotal = double.parse(res["totals"]["chks"].toString());
-        cashTotal = double.parse(res["totals"]["cash"].toString());
-        discountTotal = double.parse(res["totals"]["discount"].toString());
-      });
-    } catch (e) {
-      print("Error fetching data: $e");
-      Fluttertoast.showToast(msg: "Error fetching data from server.");
-    }
-
-    // } else {
-    //   // Offline: Fetch from local database
-    //   List<CatchModel> localReceipts =
-    //       await CartDatabaseHelper().getAllCatchReceipts();
-
-    //   setState(() {
-    //     Qadbs = localReceipts.map((receipt) {
-    //       return {
-    //         "id": receipt.id,
-    //         "customer_id": receipt.customerID,
-    //         "cash": receipt.cashAmount,
-    //         "chks": receipt.totalChecks,
-    //         "finalTotal": receipt.finalTotal,
-    //         "discount": receipt.discount,
-    //         "notes": receipt.notes,
-    //         "q_date": receipt.date,
-    //         "q_type": receipt.qType,
-    //         "customer": {"c_name": receipt.customerName},
-    //       };
-    //     }).toList();
-
-    //     chksTotal = localReceipts.fold(0, (sum, r) => sum + r.totalChecks);
-    //     cashTotal = localReceipts.fold(0, (sum, r) => sum + r.cashAmount);
-    //     discountTotal = localReceipts.fold(0, (sum, r) => sum + r.discount);
-    //   });
-
-    //   Fluttertoast.showToast(msg: "تحميل سندات القبض محليا");
-    // }
+    return res;
   }
 
   searchCustomers() async {
@@ -526,7 +327,7 @@ class _SarfState extends State<Sarf> {
     };
 
     var url =
-        'http://yaghm.com/admin/api/customers/search?id=${searchController.text}';
+        'http://yaghco.website/quds_qasrawi/api/customers/search?id=${searchController.text}';
     var response = await http.get(Uri.parse(url), headers: headers);
     var res = jsonDecode(response.body);
     // print("res");

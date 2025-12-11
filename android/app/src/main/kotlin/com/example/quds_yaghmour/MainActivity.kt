@@ -1,4 +1,4 @@
-package quds.merged.sala7
+package quds.qasrawi.vansale
 
 import androidx.annotation.NonNull
 import io.flutter.embedding.android.FlutterFragmentActivity

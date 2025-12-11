@@ -4,8 +4,11 @@ import 'dart:convert';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../LocalDB/Models/CartModel.dart';
+import '../../LocalDB/Provider/CartProvider.dart';
 import '../../Server/server.dart';
 import '../../Services/Drawer/drawer.dart';
+import 'package:provider/provider.dart';
 
 class EditProduct extends StatefulWidget {
   final id,
@@ -19,6 +22,7 @@ class EditProduct extends StatefulWidget {
       product_id,
       ID;
   var price;
+  var ItemCart;
 
   EditProduct(
       {Key? key,
@@ -29,6 +33,7 @@ class EditProduct extends StatefulWidget {
       this.notes,
       this.bonus2,
       this.bonus1,
+      this.ItemCart,
       this.discount,
       this.name,
       this.qty,
@@ -69,10 +74,13 @@ class _EditProductState extends State<EditProduct> {
     totalController.text = init_total.toString();
   }
 
+  CartProvider?
+      cartProvider; // Add this line to hold the instance of CartProvider
+
   @override
   void initState() {
     super.initState();
-
+    cartProvider = Provider.of<CartProvider>(context, listen: false);
     setContrllers();
   }
 
@@ -84,10 +92,7 @@ class _EditProductState extends State<EditProduct> {
           key: _scaffoldState,
           drawer: DrawerMain(),
           appBar: PreferredSize(
-              child: AppBarBack(
-                title: "تعديل صنف",
-              ),
-              preferredSize: Size.fromHeight(50)),
+              child: AppBarBack(), preferredSize: Size.fromHeight(50)),
           body: SingleChildScrollView(
             child: Container(
               child: Column(
@@ -399,7 +404,7 @@ class _EditProductState extends State<EditProduct> {
                     ),
                   ),
                   Visibility(
-                    visible: discountSetting,
+                    visible: discount,
                     child: Padding(
                       padding:
                           const EdgeInsets.only(top: 20, right: 15, left: 15),
@@ -416,7 +421,7 @@ class _EditProductState extends State<EditProduct> {
                     ),
                   ),
                   Visibility(
-                    visible: discountSetting,
+                    visible: discount,
                     child: Padding(
                       padding:
                           const EdgeInsets.only(right: 15, left: 15, top: 5),
@@ -548,19 +553,20 @@ class _EditProductState extends State<EditProduct> {
                             fontSize: 22, fontWeight: FontWeight.bold),
                       ),
                       onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (BuildContext context) {
-                            return AlertDialog(
-                              content: SizedBox(
-                                  height: 100,
-                                  width: 100,
-                                  child: Center(
-                                      child: CircularProgressIndicator())),
-                            );
-                          },
-                        );
-                        send();
+                        // _editCartItem(context, cartProvider!, widget.ItemCart);
+                        // showDialog(
+                        //   context: context,
+                        //   builder: (BuildContext context) {
+                        //     return AlertDialog(
+                        //       content: SizedBox(
+                        //           height: 100,
+                        //           width: 100,
+                        //           child: Center(
+                        //               child: CircularProgressIndicator())),
+                        //     );
+                        //   },
+                        // );
+                        // send();
                       },
                     ),
                   ),
@@ -572,6 +578,34 @@ class _EditProductState extends State<EditProduct> {
       ),
     );
   }
+
+  // _editCartItem(BuildContext context, CartProvider cartProvider) async {
+  //   // Get the product ID from widget arguments (You can also use your own method to get this ID)
+  //   int productId = int.parse(widget.product_id);
+
+  //   // Fetch the CartItem with the given product ID from the local database
+  //   CartItem? existingItem;
+
+  //   if (existingItem != null) {
+  //     // If the CartItem exists, update its data with the new values
+  //     CartItem updatedItem = existingItem.copyWith(
+  //       productId: productId,
+  //       quantity: int.parse(qtyController.text),
+  //       name: nameController.text,
+  //       price: double.parse(priceController.text),
+  //       // Add any other properties that need to be updated
+  //     );
+
+  //     // Call the updateCartItem method to update the CartItem in the local database
+  //     // await cartProvider.updateCartItem(updatedItem);
+
+  //     // Show a success message or perform any other necessary actions after the update
+  //     Fluttertoast.showToast(msg: "Cart item updated successfully");
+  //   } else {
+  //     // Handle the case where the CartItem with the given product ID does not exist
+  //     Fluttertoast.showToast(msg: "Cart item not found in the database");
+  //   }
+  // }
 
   send() async {
     if (nameController.text == '' || qty.text == '') {
@@ -599,7 +633,7 @@ class _EditProductState extends State<EditProduct> {
       SharedPreferences prefs = await SharedPreferences.getInstance();
       int? company_id = prefs.getInt('company_id');
       int? salesman_id = prefs.getInt('salesman_id');
-      var url = 'https://yaghm.com/admin/api/edit_fatora';
+      var url = 'http://app.qasrawi.ps:8800/quds_qasrawi/api/edit_fatora';
       final response = await http.post(
         Uri.parse(url),
         body: {

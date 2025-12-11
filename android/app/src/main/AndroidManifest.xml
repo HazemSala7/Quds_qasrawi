@@ -10,7 +10,7 @@
 
 
     <application
-        android:label="Al-Quds"
+        android:label="Qasrawi vansale"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
         <activity

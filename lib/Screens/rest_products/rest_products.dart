@@ -36,10 +36,7 @@ class _RestProductsState extends State<RestProducts> {
             key: _scaffoldState,
             drawer: DrawerMain(),
             appBar: PreferredSize(
-                child: AppBarBack(
-                  title: "البضاعة المتبقية",
-                ),
-                preferredSize: Size.fromHeight(50)),
+                child: AppBarBack(), preferredSize: Size.fromHeight(50)),
             body: SingleChildScrollView(
               child: Column(
                 children: [
@@ -478,7 +475,7 @@ class _RestProductsState extends State<RestProducts> {
       'ContentType': 'application/json'
     };
     var url =
-        'http://yaghm.com/admin/api/rest_products/${company_id.toString()}/${salesman_id.toString()}';
+        'http://app.qasrawi.ps:8800/quds_qasrawi/api/rest_products/${company_id.toString()}/${salesman_id.toString()}';
     var response = await http.get(Uri.parse(url), headers: headers);
     var res = jsonDecode(response.body)["products"];
     for (int i = 0; i < res.length; i++) {
@@ -486,8 +483,7 @@ class _RestProductsState extends State<RestProducts> {
         print("object");
       } else {
         RestProductArray.add(res[i]);
-        sumRestQuantity +=
-            double.parse(res[i]['rest_quantity'].toString()).toInt();
+        sumRestQuantity += int.parse(res[i]['rest_quantity'].toString());
       }
     }
     loading = false;

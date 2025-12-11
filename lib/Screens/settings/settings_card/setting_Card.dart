@@ -22,11 +22,9 @@ class _SettingsCardState extends State<SettingsCard> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Expanded(
-            child: Text(
-              widget.name,
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
+          Text(
+            widget.name,
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
           ),
           FlutterSwitch(
             activeColor: Colors.green,

@@ -1,12 +1,6 @@
 import 'package:date_format/date_format.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:quds_yaghmour/LocalDB/DataBase/DataBase.dart';
-import 'package:quds_yaghmour/LocalDB/Models/catch-model.dart';
-import 'package:quds_yaghmour/LocalDB/Models/catch-vansale-model.dart';
-import 'package:quds_yaghmour/LocalDB/Models/check-model.dart';
-import 'package:quds_yaghmour/LocalDB/Models/check-vansale-model.dart';
-import 'package:quds_yaghmour/Server/domains/domains.dart';
 import 'dart:convert';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:http/http.dart' as http;
@@ -47,14 +41,19 @@ class _AddSarfState extends State<AddSarf> {
           key: _scaffoldState,
           drawer: DrawerMain(),
           appBar: PreferredSize(
-              child: AppBarBack(
-                title: "اضافة سند صرف",
-              ),
-              preferredSize: Size.fromHeight(50)),
+              child: AppBarBack(), preferredSize: Size.fromHeight(50)),
           body: SingleChildScrollView(
             child: Container(
               child: Column(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Text(
+                      "اضافه سند صرف",
+                      style:
+                          TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                   Padding(
                     padding:
                         const EdgeInsets.only(top: 20, right: 15, left: 15),
@@ -377,7 +376,7 @@ class _AddSarfState extends State<AddSarf> {
                   //                               color: Color(0xff34568B),
                   //                               textColor: Colors.white,
                   //                               child: Text(
-                  //                                 "اضافة شيك",
+                  //                                 "اضافه شيك",
                   //                                 style: TextStyle(
                   //                                     fontSize: 22,
                   //                                     fontWeight:
@@ -647,7 +646,7 @@ class _AddSarfState extends State<AddSarf> {
                       color: Color(0xff34568B),
                       textColor: Colors.white,
                       child: Text(
-                        "اضافة سند صرف",
+                        "اضافه سند صرف",
                         style: TextStyle(
                             fontSize: 22, fontWeight: FontWeight.bold),
                       ),
@@ -733,7 +732,7 @@ class _AddSarfState extends State<AddSarf> {
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
-            content: Text('الرجء اضافة المجموع النقدي او شيك'),
+            content: Text('الرجء اضافه المجموع النقدي او شيك'),
             actions: <Widget>[
               InkWell(
                 onTap: () {
@@ -750,6 +749,15 @@ class _AddSarfState extends State<AddSarf> {
       );
     } else {
       SharedPreferences prefs = await SharedPreferences.getInstance();
+      if (cheks_array.length == 0) {
+        setState(() {
+          chk_no_array.add(1);
+          value_array.add(0);
+          date_array.add("2022-02-22");
+          account_num_array.add(1);
+          bank_num_array.add(1);
+        });
+      }
       var now = DateTime.now();
       var formatterDate = DateFormat('yy-MM-dd');
       var formatterTime = DateFormat('kk:mm:ss');
@@ -758,143 +766,54 @@ class _AddSarfState extends State<AddSarf> {
       int? company_id = prefs.getInt('company_id');
       int? salesman_id = prefs.getInt('salesman_id');
       String? store_id_order = prefs.getString('store_id');
-      String? type = prefs.getString('type');
-      if (isOnline) {
-        if (cheks_array.length == 0) {
-          setState(() {
-            chk_no_array.add(1);
-            value_array.add(0);
-            date_array.add("2022-02-22");
-            account_num_array.add(1);
-            bank_num_array.add(1);
-          });
-        }
-
-        var url = type.toString() == "quds"
-            ? AppLink.addCatchReceiptQuds
-            : AppLink.vansaleAddCatchReceipt;
-        var request = new http.MultipartRequest("POST", Uri.parse(url));
-        request.fields['downloaded'] = "1";
-        request.fields['store_id'] = store_id_order.toString();
-        request.fields['customer_id'] = widget.id.toString();
-        request.fields['company_id'] = company_id.toString();
-        request.fields['salesman_id'] = salesman_id.toString();
-        request.fields['q_type'] = "sarf";
-        request.fields['cash'] =
-            CashController.text == "" ? "0" : CashController.text;
-        request.fields['discount'] =
-            DiscountController.text == "" ? "0" : DiscountController.text;
-        request.fields['notes'] =
-            NotesController.text == "" ? "-" : NotesController.text;
-        request.fields['q_date'] = actualDate.toString();
-        request.fields['q_time'] = actualTime.toString();
-        for (int i = 0; i < chk_no_array.length; i++) {
-          request.fields['chk_no[$i]'] = chk_no_array[i].toString();
-        }
-        for (int i = 0; i < value_array.length; i++) {
-          request.fields['chk_value[$i]'] = value_array[i].toString();
-        }
-        for (int i = 0; i < date_array.length; i++) {
-          request.fields['chk_date[$i]'] = date_array[i].toString();
-        }
-        for (int i = 0; i < bank_num_array.length; i++) {
-          request.fields['bank_no[$i]'] = bank_num_array[i].toString();
-        }
-        for (int i = 0; i < bank_num_array.length; i++) {
-          request.fields['bank_branch[$i]'] = bank_num_array[i].toString();
-        }
-        for (int i = 0; i < account_num_array.length; i++) {
-          request.fields['account_no[$i]'] = account_num_array[i].toString();
-        }
-        var response = await request.send();
-        response.stream.transform(utf8.decoder).listen((value) async {
-          Map valueMap = json.decode(value);
-          if (valueMap['message'].toString() ==
-              'Catch Receipt created successfully') {
-            Navigator.of(context, rootNavigator: true).pop();
-            Fluttertoast.showToast(
-              msg: "تم اضافة سند الصرف بنجاح",
-            );
-            Navigator.pop(context);
-          } else {
-            Navigator.of(context, rootNavigator: true).pop();
-            print('failed');
-          }
-        });
-      } else {
-        if (type.toString() == "quds") {
-          CatchModel newReceipt = CatchModel(
-            customerName: widget.name,
-            customerID: widget.id,
-            qType: "sarf",
-            isUploaded: 0,
-            cashAmount: double.tryParse(CashController.text) ?? 0.0,
-            discount: double.tryParse(DiscountController.text) ?? 0.0,
-            totalChecks: double.tryParse(TOTAL.text) ?? 0.0,
-            finalTotal: double.tryParse(MAINTOTAL.text) ?? 0.0,
-            notes: NotesController.text,
-            date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
-            time: DateFormat('kk:mm:ss').format(DateTime.now()),
-          );
-
-          int receiptId =
-              await CartDatabaseHelper().insertCatchReceipt(newReceipt);
-
-          // Save checks
-          if (chk_no_array.isNotEmpty) {
-            for (int i = 0; i < chk_no_array.length; i++) {
-              CheckModel check = CheckModel(
-                receiptId: receiptId,
-                checkNumber: chk_no_array[i].toString(),
-                checkValue: double.tryParse(value_array[i].toString()) ?? 0.0,
-                checkDate: date_array[i].toString(),
-                bankNumber: bank_num_array[i].toString(),
-                accountNumber: account_num_array[i].toString(),
-              );
-
-              await CartDatabaseHelper().insertCheck(check);
-            }
-          }
-        } else {
-          CatchVansaleModel newReceipt = CatchVansaleModel(
-            customerID: widget.id,
-            customerName: widget.name,
-            qType: "sarf",
-            isUploaded: 0,
-            cashAmount: double.tryParse(CashController.text) ?? 0.0,
-            discount: double.tryParse(DiscountController.text) ?? 0.0,
-            totalChecks: double.tryParse(TOTAL.text) ?? 0.0,
-            finalTotal: double.tryParse(MAINTOTAL.text) ?? 0.0,
-            notes: NotesController.text,
-            date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
-            time: DateFormat('kk:mm:ss').format(DateTime.now()),
-          );
-
-          int receiptId =
-              await CartDatabaseHelper().insertCatchReceiptVansale(newReceipt);
-
-          // Save checks
-          if (chk_no_array.isNotEmpty) {
-            for (int i = 0; i < chk_no_array.length; i++) {
-              CheckVansaleModel check = CheckVansaleModel(
-                receiptId: receiptId,
-                checkNumber: chk_no_array[i].toString(),
-                checkValue: double.tryParse(value_array[i].toString()) ?? 0.0,
-                checkDate: date_array[i].toString(),
-                bankNumber: bank_num_array[i].toString(),
-                accountNumber: account_num_array[i].toString(),
-              );
-
-              await CartDatabaseHelper().insertCheckVansale(check);
-            }
-          }
-        }
-
-        Navigator.of(context, rootNavigator: true).pop();
-        Fluttertoast.showToast(
-            msg: "تم حفظ سند الصرف محلياً وسيتم رفعه عند توفر الإنترنت");
-        Navigator.pop(context);
+      var url = 'http://app.qasrawi.ps:8800/quds_qasrawi/api/add_catch_receipt';
+      var request = new http.MultipartRequest("POST", Uri.parse(url));
+      request.fields['store_id'] = "1";
+      request.fields['customer_id'] = widget.id.toString();
+      request.fields['company_id'] = company_id.toString();
+      request.fields['salesman_id'] = salesman_id.toString();
+      request.fields['q_type'] = "sarf";
+      request.fields['cash'] =
+          CashController.text == "" ? "0" : CashController.text;
+      request.fields['discount'] =
+          DiscountController.text == "" ? "0" : DiscountController.text;
+      request.fields['notes'] =
+          NotesController.text == "" ? "-" : NotesController.text;
+      request.fields['q_date'] = actualDate.toString();
+      request.fields['q_time'] = actualTime.toString();
+      for (int i = 0; i < chk_no_array.length; i++) {
+        request.fields['chk_no[$i]'] = chk_no_array[i].toString();
       }
+      for (int i = 0; i < value_array.length; i++) {
+        request.fields['chk_value[$i]'] = value_array[i].toString();
+      }
+      for (int i = 0; i < date_array.length; i++) {
+        request.fields['chk_date[$i]'] = date_array[i].toString();
+      }
+      for (int i = 0; i < bank_num_array.length; i++) {
+        request.fields['bank_no[$i]'] = bank_num_array[i].toString();
+      }
+      for (int i = 0; i < bank_num_array.length; i++) {
+        request.fields['bank_branch[$i]'] = bank_num_array[i].toString();
+      }
+      for (int i = 0; i < account_num_array.length; i++) {
+        request.fields['account_no[$i]'] = account_num_array[i].toString();
+      }
+      var response = await request.send();
+      response.stream.transform(utf8.decoder).listen((value) async {
+        Map valueMap = json.decode(value);
+        if (valueMap['message'].toString() ==
+            'Catch Receipt created successfully') {
+          Navigator.of(context, rootNavigator: true).pop();
+          Fluttertoast.showToast(
+            msg: "تم اضافه سند الصرف بنجاح",
+          );
+          Navigator.pop(context);
+        } else {
+          Navigator.of(context, rootNavigator: true).pop();
+          print('failed');
+        }
+      });
     }
   }
 }

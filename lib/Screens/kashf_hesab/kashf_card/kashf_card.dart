@@ -7,7 +7,6 @@ import 'package:http/http.dart' as http;
 
 class KashfCard extends StatefulWidget {
   final mnh, lah, balance, bayan, date, action_id;
-  var actions, shekat;
 
   KashfCard({
     Key? key,
@@ -15,10 +14,8 @@ class KashfCard extends StatefulWidget {
     this.mnh,
     this.lah,
     required this.date,
-    required this.shekat,
     required this.bayan,
     required this.balance,
-    required this.actions,
   }) : super(key: key);
 
   @override
@@ -95,14 +92,6 @@ class _KashfCardState extends State<KashfCard> {
                               context,
                               MaterialPageRoute(
                                   builder: (context) => OrdersDetails(
-                                        printed: "0",
-                                        customer_id: "",
-                                        orderDiscount: "0",
-                                        fatoraNumber: 0,
-                                        orderNotes: "",
-                                        deliveryDate: "",
-                                        customer_name: "",
-                                        order_total: 0.0,
                                         f_code: "2",
                                         id: widget.action_id,
                                       )))
@@ -214,19 +203,6 @@ class _KashfCardState extends State<KashfCard> {
                               border: Border.all(color: Color(0xffD6D3D3))),
                           child: Center(
                               child: Text(
-                            "بونص",
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold, color: Main_Color),
-                          )),
-                        )),
-                    Expanded(
-                        flex: 1,
-                        child: Container(
-                          decoration: BoxDecoration(
-                              color: Color(0xffF8F8F8),
-                              border: Border.all(color: Color(0xffD6D3D3))),
-                          child: Center(
-                              child: Text(
                             "السعر",
                             style: TextStyle(
                                 fontWeight: FontWeight.bold, color: Main_Color),
@@ -254,118 +230,94 @@ class _KashfCardState extends State<KashfCard> {
           visible: widget.bayan == "مبيعات" ? true : false,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 15),
-            child: ListView.builder(
-              shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
-              scrollDirection: Axis.vertical,
-              itemCount: widget.actions.length,
-              itemBuilder: (BuildContext context, int index) {
-                return order_card(
-                  // product_id: Customers[index]['product_id'] ?? "-",
-                  product_name: widget.actions[index]['product_name'] ?? "-",
-                  // Customers[index]['product']["p_name"] ?? "-",
-                  product_id: widget.actions[index]['product_id'] ?? "-",
-                  ponus1ini: widget.actions[index]['bonus1'].toString(),
-                  qty: widget.actions[index]['p_quantity'] ?? "-",
-                  price: widget.actions[index]['p_price'] ?? "-",
-                  total: widget.actions[index]['total'] ?? "-",
-                );
+            child: FutureBuilder(
+              future: getKashf(),
+              builder: (BuildContext context, AsyncSnapshot snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return order_card(
+                    product_name: "-",
+                    product_id: "-",
+                    qty: "-",
+                    price: "-",
+                    total: "-",
+                  );
+                } else {
+                  if (snapshot.data != null) {
+                    var Customers = snapshot.data["orders_details"];
+                    return ListView.builder(
+                      shrinkWrap: true,
+                      physics: NeverScrollableScrollPhysics(),
+                      scrollDirection: Axis.vertical,
+                      itemCount: Customers.length,
+                      itemBuilder: (BuildContext context, int index) {
+                        if (Customers[index]['product'] == null) {
+                          return order_card(
+                            // product_id: Customers[index]['product_id'] ?? "-",
+                            product_name:
+                                Customers[index]['product_name'] ?? "-",
+                            // Customers[index]['product']["p_name"] ?? "-",
+                            product_id: Customers[index]['product_id'] ?? "-",
+                            qty: Customers[index]['p_quantity'] ?? "-",
+                            price: Customers[index]['p_price'] ?? "-",
+                            total: Customers[index]['total'] ?? "-",
+                          );
+                        } else {
+                          return order_card(
+                            // product_id: Customers[index]['product_id'] ?? "-",
+                            product_name:
+                                Customers[index]['product']["p_name"] ?? "-",
+                            // Customers[index]['product']["p_name"] ?? "-",
+                            product_id: Customers[index]['product_id'] ?? "-",
+                            qty: Customers[index]['p_quantity'] ?? "-",
+                            price: Customers[index]['p_price'] ?? "-",
+                            total: Customers[index]['total'] ?? "-",
+                          );
+                        }
+                      },
+                    );
+                  } else {
+                    return order_card(
+                      // product_id: Customers[index]['product_id'] ?? "-",
+                      product_name: "-",
+                      // Customers[index]['product']["p_name"] ?? "-",
+                      product_id: "-",
+                      qty: "-",
+                      price: "-",
+                      total: "-",
+                    );
+                  }
+                }
               },
             ),
-          ),
-        ),
-        Visibility(
-          visible: widget.bayan == "قبض شيكات" ||
-                  widget.bayan == "صرف شيكات" ||
-                  widget.bayan == "شيكات مرتجعة"
-              ? true
-              : false,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 15),
-                child: Container(
-                  height: 40,
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      right: 10,
-                      left: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                            flex: 1,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                  color: Color(0xffF8F8F8),
-                                  border: Border.all(color: Color(0xffD6D3D3))),
-                              child: Center(
-                                  child: Text(
-                                "قيمة الشك",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Main_Color),
-                              )),
-                            )),
-                        Expanded(
-                            flex: 1,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                  border: Border.all(color: Color(0xffD6D3D3))),
-                              child: Center(
-                                  child: Text(
-                                "رقم الشك ",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Main_Color),
-                              )),
-                            )),
-                        Expanded(
-                            flex: 1,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                  border: Border.all(color: Color(0xffD6D3D3))),
-                              child: Center(
-                                  child: Text(
-                                "تاريخ الاستحقاق",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Main_Color),
-                              )),
-                            )),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 15),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  physics: NeverScrollableScrollPhysics(),
-                  scrollDirection: Axis.vertical,
-                  itemCount: widget.shekat.length,
-                  itemBuilder: (BuildContext context, int index) {
-                    return shakCard(
-                      chakNumber: widget.shekat[index]['chk_no'] ?? "-",
-                      chakValue: widget.shekat[index]['chk_value'] ?? 0,
-                      chakDate: widget.shekat[index]['chk_date'] ?? "",
-                    );
-                  },
-                ),
-              ),
-            ],
           ),
         ),
       ],
     );
   }
 
+  getKashf() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? token = prefs.getString('access_token');
+    int? company_id = prefs.getInt('company_id');
+    int? salesman_id = prefs.getInt('salesman_id');
+    var headers = {
+      'Authorization': 'Bearer $token',
+      'ContentType': 'application/json'
+    };
+    var url =
+        'http://app.qasrawi.ps:8800/quds_qasrawi/api/getkashfs/${widget.action_id.toString()}/$company_id/$salesman_id/2';
+    print("url");
+    print(url);
+    var response = await http.get(Uri.parse(url), headers: headers);
+
+    var res = jsonDecode(response.body);
+    return res;
+  }
+
   Widget order_card(
       {String product_id = "",
       String product_name = "",
       String name = "",
-      String ponus1ini = "",
       String qty = "",
       String price = "",
       String total = ""}) {
@@ -422,25 +374,11 @@ class _KashfCardState extends State<KashfCard> {
                       border: Border.all(color: Color(0xffD6D3D3))),
                   child: Center(
                       child: Text(
-                    "$ponus1ini",
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold, color: Main_Color),
-                  )),
-                )),
-            Expanded(
-                flex: 1,
-                child: Container(
-                  decoration: BoxDecoration(
-                      color: Color(0xffF8F8F8),
-                      border: Border.all(color: Color(0xffD6D3D3))),
-                  child: Center(
-                      child: Text(
                     "₪$price",
                     style: TextStyle(
                         fontWeight: FontWeight.bold, color: Main_Color),
                   )),
                 )),
-
             Expanded(
                 flex: 1,
                 child: Container(
@@ -449,61 +387,6 @@ class _KashfCardState extends State<KashfCard> {
                   child: Center(
                       child: Text(
                     "₪$total",
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold, color: Main_Color),
-                  )),
-                )),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget shakCard({
-    String chakNumber = "",
-    int chakValue = 0,
-    String chakDate = "",
-  }) {
-    return Container(
-      width: double.infinity,
-      height: 40,
-      child: Padding(
-        padding: const EdgeInsets.only(left: 10, right: 10),
-        child: Row(
-          children: [
-            Expanded(
-                flex: 1,
-                child: Container(
-                  decoration: BoxDecoration(
-                      color: Color(0xffF8F8F8),
-                      border: Border.all(color: Color(0xffD6D3D3))),
-                  child: Center(
-                      child: Text(
-                    chakValue.toString(),
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold, color: Main_Color),
-                  )),
-                )),
-            Expanded(
-                flex: 1,
-                child: Container(
-                  decoration: BoxDecoration(
-                      border: Border.all(color: Color(0xffD6D3D3))),
-                  child: Center(
-                      child: Text(
-                    chakNumber == "" ? "-" : chakNumber,
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold, color: Main_Color),
-                  )),
-                )),
-            Expanded(
-                flex: 1,
-                child: Container(
-                  decoration: BoxDecoration(
-                      border: Border.all(color: Color(0xffD6D3D3))),
-                  child: Center(
-                      child: Text(
-                    chakDate,
                     style: TextStyle(
                         fontWeight: FontWeight.bold, color: Main_Color),
                   )),
